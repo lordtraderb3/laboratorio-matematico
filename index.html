@@ -812,6 +812,7 @@
             <p>• <strong>Quadrado vazio:</strong> vira 90° à direita, <span class="badge-on">acende</span> e avança.</p>
             <p>• <strong>Quadrado aceso:</strong> vira 90° à esquerda, <span class="badge-off">apaga</span> e avança.</p>
             <p>Nos primeiros ~10.000 passos o movimento parece totalmente caótico, mas subitamente emerge uma ordem espontânea: a formiga constrói uma "rodovia" diagonal infinita a cada 104 passos.</p>
+            <p>• <strong>Experimente:</strong> use <strong>✎ Pintar</strong> para alterar quadrados ou <strong>🐜+ Adicionar Formiga</strong> para soltar até 20 formigas na mesma grade.</p>
             <div class="theory-credit">
               <strong>Autoria:</strong> Inventada por <strong>Christopher Langton</strong> (1986), pesquisador pioneiro da Vida Artificial no Santa Fe Institute. É um sistema Turing-completo.
             </div>
@@ -944,7 +945,7 @@
 
       <!-- Controles Específicos: Formiga de Langton -->
       <div id="langtonSpecificControls" class="control-group">
-        <button id="modeToggleBtn" class="btn active">
+        <button id="modeToggleBtn" class="btn active" title="Alternar entre pintar a grade e adicionar formigas">
           <span id="modeIcon">✎</span>
           <span id="modeText">Pintar</span>
         </button>
@@ -1251,9 +1252,9 @@
 
       const langton = {
         activeCells: new Set(),
-        ant: { x: 0, y: 0, dir: 0 },
+        ants: [{ x: 0, y: 0, dir: 0 }],
         steps: 0,
-        clickMode: 'toggle', // 'toggle' | 'ant'
+        clickMode: 'paint', // 'paint' | 'ant'
         camera: {
           x: 0.5,
           y: 0.5,
@@ -1265,32 +1266,24 @@
 
       function resetLangton() {
         langton.activeCells.clear();
-        langton.ant = { x: 0, y: 0, dir: 0 };
+        langton.ants = [{ x: 0, y: 0, dir: 0 }];
         langton.steps = 0;
         langton.camera.x = 0.5;
         langton.camera.y = 0.5;
       }
 
       function stepLangton() {
-        const { x, y, dir } = langton.ant;
-        const key = packCoord(x, y);
-        const isLit = langton.activeCells.has(key);
-
-        let nextDir;
-        if (!isLit) {
-          // Quadrado vazio: vira à direita, acende e anda
-          nextDir = (dir + 1) % 4;
-          langton.activeCells.add(key);
-        } else {
-          // Quadrado aceso: vira à esquerda, apaga e anda
-          nextDir = (dir + 3) % 4;
-          langton.activeCells.delete(key);
+        for (const ant of langton.ants) {
+          const key = packCoord(ant.x, ant.y);
+          const isLit = langton.activeCells.has(key);
+          const nextDir = isLit ? (ant.dir + 3) % 4 : (ant.dir + 1) % 4;
+          if (isLit) langton.activeCells.delete(key);
+          else langton.activeCells.add(key);
+          const vec = DIR_VECTORS[nextDir];
+          ant.dir = nextDir;
+          ant.x += vec.dx;
+          ant.y += vec.dy;
         }
-
-        const vec = DIR_VECTORS[nextDir];
-        langton.ant.dir = nextDir;
-        langton.ant.x = x + vec.dx;
-        langton.ant.y = y + vec.dy;
         langton.steps++;
         measuredSteps++;
       }
@@ -1339,39 +1332,23 @@
           }
         }
 
-        // 3. Desenho da Formiga
-        const antScreenX = centerX + (langton.ant.x + 0.5 - cam.x) * size;
-        const antScreenY = centerY + (langton.ant.y + 0.5 - cam.y) * size;
-
-        if (
-          antScreenX >= -size &&
-          antScreenX <= width + size &&
-          antScreenY >= -size &&
-          antScreenY <= height + size
-        ) {
+        // 3. Desenho das Formigas
+        for (const ant of langton.ants) {
+          const antScreenX = centerX + (ant.x + 0.5 - cam.x) * size;
+          const antScreenY = centerY + (ant.y + 0.5 - cam.y) * size;
+          if (antScreenX < -size || antScreenX > width + size || antScreenY < -size || antScreenY > height + size) continue;
           ctx.save();
           ctx.translate(antScreenX, antScreenY);
-          ctx.rotate((langton.ant.dir * Math.PI) / 2);
-
+          ctx.rotate((ant.dir * Math.PI) / 2);
           const radius = Math.max(3.5, size * 0.36);
-
-          // Brilho
-          ctx.fillStyle = 'rgba(244, 63, 94, 0.32)';
-          ctx.beginPath();
-          ctx.arc(0, 0, radius * 1.45, 0, Math.PI * 2);
-          ctx.fill();
-
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.32)'; ctx.beginPath(); ctx.arc(0, 0, radius * 1.45, 0, Math.PI * 2); ctx.fill();
           const antSprite = ASSET_IMAGES.ant;
           if (antSprite && antSprite.complete && antSprite.naturalWidth) {
             const spriteSize = Math.max(22, size * 1.5);
             ctx.drawImage(antSprite, -spriteSize / 2, -spriteSize / 2, spriteSize, spriteSize);
           } else {
-            ctx.fillStyle = '#f43f5e';
-            ctx.beginPath();
-            ctx.moveTo(0, -radius * 1.15); ctx.lineTo(radius * 0.85, radius * 0.9); ctx.lineTo(0, radius * 0.5); ctx.lineTo(-radius * 0.85, radius * 0.9); ctx.closePath(); ctx.fill();
-            ctx.strokeStyle = '#ffe4e6'; ctx.lineWidth = Math.max(1, size * 0.06); ctx.stroke();
+            ctx.fillStyle = '#f43f5e'; ctx.beginPath(); ctx.moveTo(0, -radius * 1.15); ctx.lineTo(radius * 0.85, radius * 0.9); ctx.lineTo(0, radius * 0.5); ctx.lineTo(-radius * 0.85, radius * 0.9); ctx.closePath(); ctx.fill();
           }
-
           ctx.restore();
         }
       }
@@ -3537,11 +3514,11 @@
           const gy = Math.floor(cam.y + (clientY - height / 2) / cam.cellSize);
 
           if (langton.clickMode === 'ant') {
-            if (langton.ant.x === gx && langton.ant.y === gy) {
-              langton.ant.dir = (langton.ant.dir + 1) % 4;
+            if (langton.ants.length >= 20) {
+              showToast('Limite de 20 formigas atingido');
             } else {
-              langton.ant.x = gx;
-              langton.ant.y = gy;
+              langton.ants.push({ x: gx, y: gy, dir: langton.ants.length % 4 });
+              showToast(`Formiga ${langton.ants.length} adicionada`);
             }
           } else {
             const key = packCoord(gx, gy);
@@ -3751,9 +3728,10 @@
 
       centerBtn.addEventListener('click', () => {
         if (activeModule === 'langton') {
-          langton.camera.x = langton.ant.x + 0.5;
-          langton.camera.y = langton.ant.y + 0.5;
-          showToast('Centralizado na formiga');
+          const firstAnt = langton.ants[0];
+          langton.camera.x = firstAnt.x + 0.5;
+          langton.camera.y = firstAnt.y + 0.5;
+          showToast('Centralizado na primeira formiga');
         } else if (activeModule === 'sierpinski') {
           sierpinski.camera.x = 0;
           sierpinski.camera.y = 0;
@@ -3839,10 +3817,10 @@
         modeToggleBtn.classList.toggle('active');
         modeToggleBtn.classList.toggle('ant-mode');
         const isAntMode = modeToggleBtn.classList.contains('ant-mode');
-        langton.clickMode = isAntMode ? 'ant' : 'toggle';
-        modeIconEl.textContent = isAntMode ? '🐜' : '✎';
-        modeTextEl.textContent = isAntMode ? 'Mover Formiga' : 'Pintar';
-        showToast(isAntMode ? 'Clique na grade para mover ou girar a formiga' : 'Clique na grade para acender ou apagar quadrados');
+        langton.clickMode = isAntMode ? 'ant' : 'paint';
+        modeIconEl.textContent = isAntMode ? '🐜+' : '✎';
+        modeTextEl.textContent = isAntMode ? 'Adicionar Formiga' : 'Pintar';
+        showToast(isAntMode ? 'Clique na grade para adicionar uma nova formiga' : 'Clique na grade para acender ou apagar quadrados');
       });
 
       // Controles Módulo 2 (Polígonos do Caos)

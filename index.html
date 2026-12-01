@@ -3108,7 +3108,9 @@
         waves.crossRow = Math.max(1, Math.min(waves.rows - 2, y));
         for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
           const px = x + dx, py = y + dy, d = Math.hypot(dx, dy);
-          if (px > 1 && py > 1 && px < waves.cols - 2 && py < waves.rows - 2 && d <= radius) waves.height[py * waves.cols + px] += Math.cos(d / radius * Math.PI / 2) * strength * 1.5;
+          // Impacto: a pedra desloca a água para baixo antes do retorno elástico.
+          // A equação de ondas então fecha a cavidade e cria a crista seguinte naturalmente.
+          if (px > 1 && py > 1 && px < waves.cols - 2 && py < waves.rows - 2 && d <= radius) waves.height[py * waves.cols + px] -= Math.cos(d / radius * Math.PI / 2) * strength * 1.5;
         }
         waves.ripples.push({ x: worldX, y: worldY, age: 0, strength });
         waves.disturbances++;
@@ -3146,6 +3148,8 @@
         ctx.save(); ctx.translate(width / 2, height / 2); ctx.scale(waves.zoom, waves.zoom); ctx.translate(-width / 2, -height / 2); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.globalAlpha = .93; ctx.drawImage(waves.visual, 0, 0, width, height); ctx.restore();
         // Anéis sutis ajudam a relacionar o toque com o deslocamento da água.
         for (const ripple of waves.ripples) {
+          // O anel visual aparece só depois do instante de impacto; primeiro vem a cavidade.
+          if (ripple.age < 5) continue;
           const gravity = Math.sqrt(PLANET_GRAVITY[waves.planet]), radius = 8 + ripple.age * 4.4 * gravity, alpha = Math.max(0, 1 - ripple.age / 42) * .48;
           ctx.strokeStyle = `rgba(224,247,255,${alpha})`; ctx.lineWidth = Math.max(1, 2.5 - ripple.age / 24); ctx.beginPath(); ctx.arc(ripple.x, ripple.y, radius, 0, Math.PI * 2); ctx.stroke();
           ctx.strokeStyle = `rgba(90,220,255,${alpha * .7})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(ripple.x, ripple.y, radius * .62, 0, Math.PI * 2); ctx.stroke();
@@ -3175,7 +3179,7 @@
         ctx.fillStyle = 'rgba(3,18,38,.82)'; ctx.beginPath(); ctx.roundRect(22, 22, 470, 82, 14); ctx.fill();
         ctx.fillStyle = '#f8fafc'; ctx.font = '800 19px system-ui, sans-serif'; ctx.fillText('Corte lateral da água', 40, 52);
         ctx.fillStyle = '#a5f3fc'; ctx.font = '13px system-ui, sans-serif'; ctx.fillText('Linha clara = superfície • distância da linha tracejada = altura da onda', 40, 76);
-        ctx.fillStyle = '#bae6fd'; ctx.font = '12px system-ui, sans-serif'; ctx.fillText('A onda perde energia e diminui enquanto se afasta do impacto.', 40, 94);
+        ctx.fillStyle = '#bae6fd'; ctx.font = '12px system-ui, sans-serif'; ctx.fillText('Impacto: primeiro a cavidade desce; em seguida ela se fecha e forma a crista.', 40, 94);
         ctx.fillStyle = '#cbd5e1'; ctx.font = '12px system-ui, sans-serif'; ctx.fillText('nível da água em repouso', margin + 8, baseline - 9);
       }
 

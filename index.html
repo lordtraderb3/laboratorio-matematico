@@ -3092,15 +3092,16 @@
       // MÓDULO 8: ONDAS NA ÁGUA - EQUAÇÃO DE ONDAS DISCRETA
       // ========================================================================
       const PLANET_GRAVITY = { earth: 1, moon: .36, mars: .62, jupiter: 2.25 };
-      const waves = { cols: 160, rows: 96, height: null, previous: null, next: null, planet: 'earth', disturbances: 0, ripples: [], visual: document.createElement('canvas'), image: null };
-      function resetWaves() { const n = waves.cols * waves.rows; waves.height = new Float32Array(n); waves.previous = new Float32Array(n); waves.next = new Float32Array(n); waves.disturbances = 0; waves.ripples = []; waves.visual.width = waves.cols; waves.visual.height = waves.rows; waves.image = waves.visual.getContext('2d').createImageData(waves.cols, waves.rows); }
+      const waves = { cols: 160, rows: 96, height: null, previous: null, next: null, planet: 'earth', disturbances: 0, ripples: [], visual: document.createElement('canvas'), image: null, zoom: 1 };
+      function resetWaves() { const n = waves.cols * waves.rows; waves.height = new Float32Array(n); waves.previous = new Float32Array(n); waves.next = new Float32Array(n); waves.disturbances = 0; waves.ripples = []; waves.zoom = 1; waves.visual.width = waves.cols; waves.visual.height = waves.rows; waves.image = waves.visual.getContext('2d').createImageData(waves.cols, waves.rows); }
       function dropStone(clientX, clientY, strength = 1) {
-        const x = Math.floor(clientX / window.innerWidth * waves.cols), y = Math.floor(clientY / window.innerHeight * waves.rows), radius = Math.max(2, Math.round(2 + strength * 3));
+        const worldX = (clientX - window.innerWidth / 2) / waves.zoom + window.innerWidth / 2, worldY = (clientY - window.innerHeight / 2) / waves.zoom + window.innerHeight / 2;
+        const x = Math.floor(worldX / window.innerWidth * waves.cols), y = Math.floor(worldY / window.innerHeight * waves.rows), radius = Math.max(2, Math.round(2 + strength * 3));
         for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
           const px = x + dx, py = y + dy, d = Math.hypot(dx, dy);
           if (px > 1 && py > 1 && px < waves.cols - 2 && py < waves.rows - 2 && d <= radius) waves.height[py * waves.cols + px] += Math.cos(d / radius * Math.PI / 2) * strength * 1.5;
         }
-        waves.ripples.push({ x: clientX, y: clientY, age: 0, strength });
+        waves.ripples.push({ x: worldX, y: worldY, age: 0, strength });
         waves.disturbances++;
         setRunning(true);
       }
@@ -3132,7 +3133,7 @@
         const vctx = waves.visual.getContext('2d'); vctx.putImageData(waves.image, 0, 0);
         const backdrop = ctx.createLinearGradient(0, 0, 0, height); backdrop.addColorStop(0, '#0b3453'); backdrop.addColorStop(.42, '#075278'); backdrop.addColorStop(1, '#021b30');
         ctx.fillStyle = backdrop; ctx.fillRect(0, 0, width, height);
-        ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.globalAlpha = .93; ctx.drawImage(waves.visual, 0, 0, width, height); ctx.restore();
+        ctx.save(); ctx.translate(width / 2, height / 2); ctx.scale(waves.zoom, waves.zoom); ctx.translate(-width / 2, -height / 2); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.globalAlpha = .93; ctx.drawImage(waves.visual, 0, 0, width, height); ctx.restore();
         // Anéis sutis ajudam a relacionar o toque com o deslocamento da água.
         for (const ripple of waves.ripples) {
           const gravity = Math.sqrt(PLANET_GRAVITY[waves.planet]), radius = 8 + ripple.age * 4.4 * gravity, alpha = Math.max(0, 1 - ripple.age / 42) * .48;
@@ -3151,31 +3152,38 @@
       // MÓDULO 9: LANÇAMENTO ORBITAL - GRAVITAÇÃO NEWTONIANA SIMPLIFICADA
       // ========================================================================
       const ORBIT_PLANETS = { earth: { name: 'Terra', color: '#38bdf8', radius: 42, mu: 1300 }, moon: { name: 'Lua', color: '#cbd5e1', radius: 29, mu: 410 }, mars: { name: 'Marte', color: '#fb7185', radius: 35, mu: 720 }, jupiter: { name: 'Júpiter', color: '#f59e0b', radius: 70, mu: 5200 } };
-      const orbit = { planet: 'earth', ship: null, trail: [], launches: 0, outcome: 'Arraste para lançar uma cápsula' };
-      function resetOrbit() { orbit.ship = null; orbit.trail = []; orbit.outcome = 'Arraste para lançar uma cápsula'; }
+      const ORBIT_COLORS = ['#facc15', '#a5f3fc', '#f472b6', '#a7f3d0', '#c4b5fd', '#fb923c'];
+      const orbit = { planet: 'earth', ships: [], launches: 0, outcome: 'Arraste para lançar uma cápsula', zoom: 1 };
+      function resetOrbit() { orbit.ships = []; orbit.launches = 0; orbit.outcome = 'Arraste para lançar uma cápsula'; orbit.zoom = 1; }
       function launchOrbit(x1, y1, x2, y2) {
         const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
-        orbit.ship = { x: x1 - cx, y: y1 - cy, vx: (x1 - x2) * .13, vy: (y1 - y2) * .13 };
-        orbit.trail = []; orbit.launches++; orbit.outcome = 'Cápsula em voo - encontre a velocidade certa'; setRunning(true);
+        const ship = { x: (x1 - cx) / orbit.zoom, y: (y1 - cy) / orbit.zoom, vx: (x1 - x2) * .13 / orbit.zoom, vy: (y1 - y2) * .13 / orbit.zoom, trail: [], color: ORBIT_COLORS[orbit.launches % ORBIT_COLORS.length] };
+        orbit.ships.push(ship); orbit.launches++; orbit.outcome = `${orbit.ships.length} cápsula${orbit.ships.length > 1 ? 's' : ''} em voo`; setRunning(true);
       }
       function stepOrbit() {
-        if (!orbit.ship) return;
-        const p = ORBIT_PLANETS[orbit.planet], s = orbit.ship, r2 = s.x * s.x + s.y * s.y, r = Math.sqrt(r2) || 1;
-        if (r < p.radius) { orbit.outcome = 'Impacto! Tente um lançamento mais lateral.'; orbit.ship = null; return; }
-        if (r > Math.max(window.innerWidth, window.innerHeight) * 1.15) { orbit.outcome = 'Escape! A cápsula deixou a região do planeta.'; orbit.ship = null; return; }
-        const a = p.mu / (r2 * r); s.vx += -s.x * a; s.vy += -s.y * a; s.x += s.vx; s.y += s.vy;
-        orbit.trail.push([s.x, s.y]); if (orbit.trail.length > 420) orbit.trail.shift(); measuredSteps++;
+        const p = ORBIT_PLANETS[orbit.planet];
+        for (let n = orbit.ships.length - 1; n >= 0; n--) {
+          const s = orbit.ships[n], r2 = s.x * s.x + s.y * s.y, r = Math.sqrt(r2) || 1;
+          if (r < p.radius) { orbit.outcome = 'Uma cápsula impactou - tente um lançamento mais lateral.'; orbit.ships.splice(n, 1); continue; }
+          if (r > Math.max(window.innerWidth, window.innerHeight) * 1.15 / orbit.zoom) { orbit.outcome = 'Uma cápsula escapou da região do planeta.'; orbit.ships.splice(n, 1); continue; }
+          const a = p.mu / (r2 * r); s.vx += -s.x * a; s.vy += -s.y * a; s.x += s.vx; s.y += s.vy;
+          s.trail.push([s.x, s.y]); if (s.trail.length > 420) s.trail.shift(); measuredSteps++;
+        }
       }
       function renderOrbit(width, height) {
         const cx = width / 2, cy = height / 2, p = ORBIT_PLANETS[orbit.planet];
         ctx.fillStyle = '#050816'; ctx.fillRect(0, 0, width, height);
+        ctx.save(); ctx.translate(cx, cy); ctx.scale(orbit.zoom, orbit.zoom); ctx.translate(-cx, -cy);
         for (let i = 0; i < 90; i++) { const x = (i * 193) % width, y = (i * 79) % height; ctx.fillStyle = i % 4 ? 'rgba(226,232,240,.35)' : 'rgba(125,211,252,.6)'; ctx.fillRect(x, y, 1.5, 1.5); }
-        if (orbit.trail.length > 1) { ctx.strokeStyle = '#a5f3fc'; ctx.lineWidth = 2; ctx.beginPath(); orbit.trail.forEach(([x,y], i) => i ? ctx.lineTo(cx+x,cy+y) : ctx.moveTo(cx+x,cy+y)); ctx.stroke(); }
+        for (const ship of orbit.ships) {
+          if (ship.trail.length > 1) { ctx.strokeStyle = ship.color; ctx.globalAlpha = .82; ctx.lineWidth = 2; ctx.beginPath(); ship.trail.forEach(([x,y], i) => i ? ctx.lineTo(cx+x,cy+y) : ctx.moveTo(cx+x,cy+y)); ctx.stroke(); ctx.globalAlpha = 1; }
+        }
         const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, p.radius * 2.2); glow.addColorStop(0, p.color); glow.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx,cy,p.radius*2.2,0,Math.PI*2); ctx.fill();
         ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(cx,cy,p.radius,0,Math.PI*2); ctx.fill();
-        if (orbit.ship) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx+orbit.ship.x,cy+orbit.ship.y,6,0,Math.PI*2); ctx.fill(); }
+        for (const ship of orbit.ships) { ctx.fillStyle = ship.color; ctx.beginPath(); ctx.arc(cx+ship.x,cy+ship.y,6,0,Math.PI*2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke(); }
+        ctx.restore();
         if (isPointerDown && activeModule === 'orbit') { ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3; ctx.setLineDash([8,6]); ctx.beginPath(); ctx.moveTo(dragStartX, dragStartY); ctx.lineTo(dragCurrentX, dragCurrentY); ctx.stroke(); ctx.setLineDash([]); }
-        ctx.fillStyle = 'rgba(5,8,22,.86)'; ctx.beginPath(); ctx.roundRect(18,18,455,62,12); ctx.fill(); ctx.fillStyle='#f8fafc'; ctx.font='800 18px system-ui, sans-serif'; ctx.fillText(`Missão orbital: ${p.name}`,34,45); ctx.fillStyle='#a5f3fc'; ctx.font='13px system-ui, sans-serif'; ctx.fillText(orbit.outcome,34,66);
+        ctx.fillStyle = 'rgba(5,8,22,.86)'; ctx.beginPath(); ctx.roundRect(18,18,455,62,12); ctx.fill(); ctx.fillStyle='#f8fafc'; ctx.font='800 18px system-ui, sans-serif'; ctx.fillText(`Missão orbital: ${p.name}`,34,45); ctx.fillStyle='#a5f3fc'; ctx.font='13px system-ui, sans-serif'; ctx.fillText(`${orbit.outcome} • cada cápsula ganha uma cor`,34,66);
       }
 
       function switchModule(moduleName) {
@@ -3299,7 +3307,7 @@
         } else if (activeModule === 'blackhole') {
           zoomLabelEl.textContent = `${blackHole.camera.zoom.toFixed(1)}x`;
         } else if (activeModule === 'waves' || activeModule === 'orbit') {
-          zoomLabelEl.textContent = 'Auto';
+          zoomLabelEl.textContent = `${(activeModule === 'waves' ? waves.zoom : orbit.zoom).toFixed(1)}x`;
         } else {
           zoomLabelEl.textContent = `${sandpile.camera.cellSize}px`;
         }
@@ -3344,7 +3352,7 @@
           stat2Value.textContent = wavesPlanetSelect.options[wavesPlanetSelect.selectedIndex].text.split(' ')[1];
         } else {
           stat1Value.textContent = orbit.launches.toLocaleString('pt-BR');
-          stat2Value.textContent = orbit.ship ? 'Em voo' : orbit.outcome.startsWith('Impacto') ? 'Impacto' : orbit.outcome.startsWith('Escape') ? 'Escape' : 'Pronta';
+          stat2Value.textContent = orbit.ships.length ? `${orbit.ships.length} em voo` : orbit.outcome.startsWith('Uma cápsula impactou') ? 'Impacto' : orbit.outcome.startsWith('Uma cápsula escapou') ? 'Escape' : 'Pronta';
         }
 
         actualSpeedCounterEl.textContent = isRunning
@@ -3409,6 +3417,10 @@
           const newScale = getSierpinskiScale(width, height);
           cam.x = worldX - (fx - width / 2) / newScale;
           cam.y = worldY - (fy - height / 2) / newScale;
+        } else if (activeModule === 'waves') {
+          waves.zoom = Math.max(.65, Math.min(3.5, waves.zoom * factor));
+        } else if (activeModule === 'orbit') {
+          orbit.zoom = Math.max(.65, Math.min(3.5, orbit.zoom * factor));
         } else if (activeModule === 'gravity') {
           const cam = gravity.camera;
           const newZoom = Math.max(cam.minZoom, Math.min(cam.maxZoom, cam.zoom * factor));
@@ -3690,6 +3702,14 @@
           blackHole.camera.zoom = 1;
           updateZoomLabel();
           showToast('Câmera centralizada no horizonte de eventos');
+        } else if (activeModule === 'waves') {
+          waves.zoom = 1;
+          updateZoomLabel();
+          showToast('Enquadramento do lago restaurado');
+        } else if (activeModule === 'orbit') {
+          orbit.zoom = 1;
+          updateZoomLabel();
+          showToast('Enquadramento da missão restaurado');
         } else {
           sandpile.camera.x = 0.5;
           sandpile.camera.y = 0.5;

@@ -1163,6 +1163,15 @@
 
       const toastEl = document.getElementById('toast');
 
+      // Ilustrações locais: carregadas uma vez e usadas como camada visual sobre os modelos científicos.
+      const ASSET_IMAGES = {};
+      for (const [key, path] of Object.entries({ earth: 'assets/earth.png', moon: 'assets/moon.png', mars: 'assets/mars.png', jupiter: 'assets/jupiter.png', ant: 'assets/langton-ant.png' })) {
+        const image = new Image();
+        image.src = path;
+        image.onload = () => render();
+        ASSET_IMAGES[key] = image;
+      }
+
       // --- Estado Global de Execução e Interação ---
       let activeModule = 'langton'; // módulos de simulação ativos
       let isTheoryOpen = true;
@@ -1350,19 +1359,16 @@
           ctx.arc(0, 0, radius * 1.45, 0, Math.PI * 2);
           ctx.fill();
 
-          // Triângulo direcional
-          ctx.fillStyle = '#f43f5e';
-          ctx.beginPath();
-          ctx.moveTo(0, -radius * 1.15);
-          ctx.lineTo(radius * 0.85, radius * 0.9);
-          ctx.lineTo(0, radius * 0.5);
-          ctx.lineTo(-radius * 0.85, radius * 0.9);
-          ctx.closePath();
-          ctx.fill();
-
-          ctx.strokeStyle = '#ffe4e6';
-          ctx.lineWidth = Math.max(1, size * 0.06);
-          ctx.stroke();
+          const antSprite = ASSET_IMAGES.ant;
+          if (antSprite && antSprite.complete && antSprite.naturalWidth) {
+            const spriteSize = Math.max(22, size * 1.5);
+            ctx.drawImage(antSprite, -spriteSize / 2, -spriteSize / 2, spriteSize, spriteSize);
+          } else {
+            ctx.fillStyle = '#f43f5e';
+            ctx.beginPath();
+            ctx.moveTo(0, -radius * 1.15); ctx.lineTo(radius * 0.85, radius * 0.9); ctx.lineTo(0, radius * 0.5); ctx.lineTo(-radius * 0.85, radius * 0.9); ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = '#ffe4e6'; ctx.lineWidth = Math.max(1, size * 0.06); ctx.stroke();
+          }
 
           ctx.restore();
         }
@@ -3180,6 +3186,11 @@
         }
         const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, p.radius * 2.2); glow.addColorStop(0, p.color); glow.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx,cy,p.radius*2.2,0,Math.PI*2); ctx.fill();
         ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(cx,cy,p.radius,0,Math.PI*2); ctx.fill();
+        const planetSprite = ASSET_IMAGES[orbit.planet];
+        if (planetSprite && planetSprite.complete && planetSprite.naturalWidth) {
+          const spriteSize = p.radius * 2.45;
+          ctx.drawImage(planetSprite, cx - spriteSize / 2, cy - spriteSize / 2, spriteSize, spriteSize);
+        }
         for (const ship of orbit.ships) { ctx.fillStyle = ship.color; ctx.beginPath(); ctx.arc(cx+ship.x,cy+ship.y,6,0,Math.PI*2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke(); }
         ctx.restore();
         if (isPointerDown && activeModule === 'orbit') { ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3; ctx.setLineDash([8,6]); ctx.beginPath(); ctx.moveTo(dragStartX, dragStartY); ctx.lineTo(dragCurrentX, dragCurrentY); ctx.stroke(); ctx.setLineDash([]); }

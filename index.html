@@ -795,6 +795,8 @@
         <button id="tabGravity" class="tab-btn" role="tab" aria-selected="false">🪐 Gravidade & Órbitas</button>
         <button id="tabBlackHole" class="tab-btn" role="tab" aria-selected="false">🕳️ Buracos Negros</button>
         <button id="tabSandpile" class="tab-btn" role="tab" aria-selected="false">⏳ Pilha de Areia</button>
+        <button id="tabIsing" class="tab-btn" role="tab" aria-selected="false">🌡️ Magnetismo</button>
+        <button id="tabTuring" class="tab-btn" role="tab" aria-selected="false">🧪 Padrões de Turing</button>
       </nav>
 
       <!-- Caixa Retrátil de Teoria e Regras -->
@@ -870,6 +872,18 @@
             <div class="theory-credit">
               <strong>Autoria:</strong> Criado pelos físicos <strong>Per Bak, Chao Tang e Kurt Wiesenfeld</strong> (1987), marco fundador da teoria da <strong>Criticalidade Auto-Organizada</strong> (<em>Self-Organized Criticality</em>).
             </div>
+          </div>
+
+          <div id="rulesIsing" class="hidden">
+            <p>• <strong>Miniímãs:</strong> cada célula aponta para cima ou para baixo e prefere acompanhar seus vizinhos. A temperatura introduz agitação térmica e o campo externo favorece uma direção.</p>
+            <p>• <strong>Descoberta:</strong> reduza a temperatura e veja domínios magnéticos emergirem; perto da temperatura crítica, as flutuações tomam toda a grade.</p>
+            <div class="theory-credit"><strong>Base científica:</strong> Modelo de Ising, introduzido por Ernst Ising (1925), uma das ferramentas centrais da mecânica estatística para estudar ferromagnetismo e transições de fase.</div>
+          </div>
+
+          <div id="rulesTuring" class="hidden">
+            <p>• <strong>Dois reagentes:</strong> uma substância ativa outra e ambas se espalham a velocidades diferentes. Uma pequena perturbação basta para quebrar a uniformidade.</p>
+            <p>• <strong>Descoberta:</strong> ajuste a predefinição e observe manchas, listras e labirintos surgirem sem desenho prévio.</p>
+            <div class="theory-credit"><strong>Base científica:</strong> padrões de reação-difusão descritos por Alan Turing (1952) como mecanismo para morfogênese - a formação de padrões em organismos vivos.</div>
           </div>
         </div>
       </div>
@@ -1024,6 +1038,18 @@
         <button id="sandDrop1000Btn" class="btn active" title="Soltar 1.000 grãos instantaneamente para revelar padrões fractais">+1.000 Grãos</button>
         <button id="sandShowNumbersBtn" class="btn" title="Mostrar quantidade de grãos (1, 2, 3) dentro de cada casa">Números</button>
       </div>
+      <div id="isingSpecificControls" class="control-group hidden">
+        <label class="select-label">Temperatura <input id="isingTempSlider" type="range" min="0.2" max="4.5" value="2.2" step="0.1" /></label>
+        <span id="isingTempLabel" class="value-readout">2,2</span>
+        <button id="isingFieldBtn" class="btn" title="Inverter o campo magnético externo">Campo: 0</button>
+        <button id="isingRandomBtn" class="btn">🎲 Embaralhar</button>
+      </div>
+      <div id="turingSpecificControls" class="control-group hidden">
+        <select id="turingPresetSelect" class="select-control" aria-label="Predefinição de padrão de Turing">
+          <option value="spots">Manchas</option><option value="maze">Labirinto</option><option value="coral">Coral</option>
+        </select>
+        <button id="turingResetBtn" class="btn">Nova Semente</button>
+      </div>
     </div>
   </footer>
 
@@ -1043,6 +1069,8 @@
       const tabGravity = document.getElementById('tabGravity');
       const tabBlackHole = document.getElementById('tabBlackHole');
       const tabSandpile = document.getElementById('tabSandpile');
+      const tabIsing = document.getElementById('tabIsing');
+      const tabTuring = document.getElementById('tabTuring');
 
       const theoryToggleBtn = document.getElementById('theoryToggleBtn');
       const theoryToggleTag = document.getElementById('theoryToggleTag');
@@ -1056,6 +1084,8 @@
       const rulesGravity = document.getElementById('rulesGravity');
       const rulesBlackHole = document.getElementById('rulesBlackHole');
       const rulesSandpile = document.getElementById('rulesSandpile');
+      const rulesIsing = document.getElementById('rulesIsing');
+      const rulesTuring = document.getElementById('rulesTuring');
       const wolframRuleTitle = document.getElementById('wolframRuleTitle');
       const bhScenarioDesc = document.getElementById('bhScenarioDesc');
       const bhTimeScaleNote = document.getElementById('bhTimeScaleNote');
@@ -1122,11 +1152,19 @@
       const sandDrop100Btn = document.getElementById('sandDrop100Btn');
       const sandDrop1000Btn = document.getElementById('sandDrop1000Btn');
       const sandShowNumbersBtn = document.getElementById('sandShowNumbersBtn');
+      const isingSpecificControls = document.getElementById('isingSpecificControls');
+      const isingTempSlider = document.getElementById('isingTempSlider');
+      const isingTempLabel = document.getElementById('isingTempLabel');
+      const isingFieldBtn = document.getElementById('isingFieldBtn');
+      const isingRandomBtn = document.getElementById('isingRandomBtn');
+      const turingSpecificControls = document.getElementById('turingSpecificControls');
+      const turingPresetSelect = document.getElementById('turingPresetSelect');
+      const turingResetBtn = document.getElementById('turingResetBtn');
 
       const toastEl = document.getElementById('toast');
 
       // --- Estado Global de Execução e Interação ---
-      let activeModule = 'langton'; // 'langton' | 'sierpinski' | 'life' | 'wolfram' | 'gravity' | 'blackhole' | 'sandpile'
+      let activeModule = 'langton'; // módulos de simulação ativos
       let isTheoryOpen = true;
       let isRunning = false;
       let targetStepsPerSec = 10;
@@ -2946,6 +2984,69 @@
         }
       });
 
+      // ========================================================================
+      // MÓDULO 8: MODELO DE ISING (FERROMAGNETISMO E TRANSIÇÃO DE FASE)
+      // ========================================================================
+      const ising = { cols: 72, rows: 46, spins: null, temperature: 2.2, field: 0, sweeps: 0 };
+      function resetIsing(random = true) {
+        const n = ising.cols * ising.rows;
+        ising.spins = new Int8Array(n);
+        for (let i = 0; i < n; i++) ising.spins[i] = random ? (Math.random() < .5 ? 1 : -1) : 1;
+        ising.sweeps = 0;
+      }
+      function stepIsing() {
+        const { cols, rows, spins, temperature, field } = ising;
+        for (let k = 0; k < cols * rows; k++) {
+          const x = (Math.random() * cols) | 0, y = (Math.random() * rows) | 0;
+          const i = y * cols + x;
+          const sum = spins[y * cols + ((x + cols - 1) % cols)] + spins[y * cols + ((x + 1) % cols)] + spins[((y + rows - 1) % rows) * cols + x] + spins[((y + 1) % rows) * cols + x];
+          const delta = 2 * spins[i] * (sum + field);
+          if (delta <= 0 || Math.random() < Math.exp(-delta / temperature)) spins[i] *= -1;
+        }
+        ising.sweeps++; measuredSteps++;
+      }
+      function isingMagnetization() { let total = 0; for (const spin of ising.spins) total += spin; return total / ising.spins.length; }
+      function renderIsing(width, height) {
+        const cell = Math.max(3, Math.floor(Math.min(width / ising.cols, height / ising.rows)));
+        const ox = Math.floor((width - cell * ising.cols) / 2), oy = Math.floor((height - cell * ising.rows) / 2);
+        for (let y = 0; y < ising.rows; y++) for (let x = 0; x < ising.cols; x++) {
+          ctx.fillStyle = ising.spins[y * ising.cols + x] > 0 ? '#f43f5e' : '#38bdf8';
+          ctx.fillRect(ox + x * cell, oy + y * cell, cell, cell);
+        }
+      }
+
+      // ========================================================================
+      // MÓDULO 9: REAÇÃO-DIFUSÃO GRAY-SCOTT (PADRÕES DE TURING)
+      // ========================================================================
+      const turing = { cols: 110, rows: 70, a: null, b: null, nextA: null, nextB: null, ticks: 0, preset: 'spots' };
+      const TURING_PRESETS = { spots: [0.035, 0.062], maze: [0.029, 0.057], coral: [0.054, 0.062] };
+      function resetTuring() {
+        const n = turing.cols * turing.rows;
+        turing.a = new Float32Array(n); turing.b = new Float32Array(n); turing.nextA = new Float32Array(n); turing.nextB = new Float32Array(n);
+        turing.a.fill(1); const cx = (turing.cols / 2) | 0, cy = (turing.rows / 2) | 0;
+        for (let y = cy - 7; y <= cy + 7; y++) for (let x = cx - 7; x <= cx + 7; x++) turing.b[y * turing.cols + x] = .9 + Math.random() * .1;
+        turing.ticks = 0;
+      }
+      function stepTuring() {
+        const { cols, rows, a, b, nextA, nextB } = turing; const [feed, kill] = TURING_PRESETS[turing.preset];
+        for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+          const i = y * cols + x, l = y * cols + ((x + cols - 1) % cols), r = y * cols + ((x + 1) % cols), u = ((y + rows - 1) % rows) * cols + x, d = ((y + 1) % rows) * cols + x;
+          const lapA = a[l] + a[r] + a[u] + a[d] - 4 * a[i], lapB = b[l] + b[r] + b[u] + b[d] - 4 * b[i], reaction = a[i] * b[i] * b[i];
+          nextA[i] = Math.max(0, Math.min(1, a[i] + .16 * lapA - reaction + feed * (1 - a[i])));
+          nextB[i] = Math.max(0, Math.min(1, b[i] + .08 * lapB + reaction - (kill + feed) * b[i]));
+        }
+        [turing.a, turing.nextA] = [turing.nextA, turing.a]; [turing.b, turing.nextB] = [turing.nextB, turing.b];
+        turing.ticks++; measuredSteps++;
+      }
+      function renderTuring(width, height) {
+        const cell = Math.max(3, Math.floor(Math.min(width / turing.cols, height / turing.rows))), ox = Math.floor((width - cell * turing.cols) / 2), oy = Math.floor((height - cell * turing.rows) / 2);
+        for (let y = 0; y < turing.rows; y++) for (let x = 0; x < turing.cols; x++) {
+          const v = Math.max(0, Math.min(1, turing.a[y * turing.cols + x] - turing.b[y * turing.cols + x]));
+          const r = Math.floor(12 + v * 45), g = Math.floor(25 + v * 190), b = Math.floor(50 + v * 205);
+          ctx.fillStyle = `rgb(${r},${g},${b})`; ctx.fillRect(ox + x * cell, oy + y * cell, cell, cell);
+        }
+      }
+
       function switchModule(moduleName) {
         if (activeModule === moduleName) return;
         setRunning(false);
@@ -2958,6 +3059,8 @@
         const isGravity = activeModule === 'gravity';
         const isBlackHole = activeModule === 'blackhole';
         const isSandpile = activeModule === 'sandpile';
+        const isIsing = activeModule === 'ising';
+        const isTuring = activeModule === 'turing';
 
         tabLangton.classList.toggle('active', isLangton);
         tabLangton.setAttribute('aria-selected', String(isLangton));
@@ -2973,6 +3076,10 @@
         tabBlackHole.setAttribute('aria-selected', String(isBlackHole));
         tabSandpile.classList.toggle('active', isSandpile);
         tabSandpile.setAttribute('aria-selected', String(isSandpile));
+        tabIsing.classList.toggle('active', isIsing);
+        tabIsing.setAttribute('aria-selected', String(isIsing));
+        tabTuring.classList.toggle('active', isTuring);
+        tabTuring.setAttribute('aria-selected', String(isTuring));
 
         rulesLangton.classList.toggle('hidden', !isLangton);
         rulesSierpinski.classList.toggle('hidden', !isSierpinski);
@@ -2981,6 +3088,8 @@
         rulesGravity.classList.toggle('hidden', !isGravity);
         rulesBlackHole.classList.toggle('hidden', !isBlackHole);
         rulesSandpile.classList.toggle('hidden', !isSandpile);
+        rulesIsing.classList.toggle('hidden', !isIsing);
+        rulesTuring.classList.toggle('hidden', !isTuring);
 
         langtonSpecificControls.classList.toggle('hidden', !isLangton);
         sierpinskiSpecificControls.classList.toggle('hidden', !isSierpinski);
@@ -2989,6 +3098,8 @@
         gravitySpecificControls.classList.toggle('hidden', !isGravity);
         blackHoleSpecificControls.classList.toggle('hidden', !isBlackHole);
         sandpileSpecificControls.classList.toggle('hidden', !isSandpile);
+        isingSpecificControls.classList.toggle('hidden', !isIsing);
+        turingSpecificControls.classList.toggle('hidden', !isTuring);
 
         if (isLangton) {
           theorySummaryTitle.textContent = '📖 Formiga de Langton (1986)';
@@ -3020,10 +3131,20 @@
           if (targetStepsPerSec < 120) {
             setTargetSpeed(240);
           }
-        } else {
+        } else if (isSandpile) {
           theorySummaryTitle.textContent = '📖 Pilha de Areia — Bak, Tang & Wiesenfeld (1987)';
           stat1Label.textContent = 'Grãos';
           stat2Label.textContent = 'Avalanches';
+        } else if (isIsing) {
+          theorySummaryTitle.textContent = '📖 Modelo de Ising & Transição de Fase (1925)';
+          stat1Label.textContent = 'Varreduras';
+          stat2Label.textContent = 'Magnetização';
+          if (targetStepsPerSec > 30) setTargetSpeed(12);
+        } else {
+          theorySummaryTitle.textContent = '📖 Reação-Difusão & Padrões de Turing (1952)';
+          stat1Label.textContent = 'Iterações';
+          stat2Label.textContent = 'Padrão';
+          if (targetStepsPerSec > 30) setTargetSpeed(8);
         }
 
         updateZoomLabel();
@@ -3046,6 +3167,8 @@
           zoomLabelEl.textContent = `${gravity.camera.zoom.toFixed(1)}x`;
         } else if (activeModule === 'blackhole') {
           zoomLabelEl.textContent = `${blackHole.camera.zoom.toFixed(1)}x`;
+        } else if (activeModule === 'ising' || activeModule === 'turing') {
+          zoomLabelEl.textContent = 'Auto';
         } else {
           zoomLabelEl.textContent = `${sandpile.camera.cellSize}px`;
         }
@@ -3082,9 +3205,15 @@
           }
           stat1Value.textContent = formatted;
           stat2Value.textContent = blackHole.stars.length.toLocaleString('pt-BR');
-        } else {
+        } else if (activeModule === 'sandpile') {
           stat1Value.textContent = sandpile.grainsDropped.toLocaleString('pt-BR');
           stat2Value.textContent = sandpile.topples.toLocaleString('pt-BR');
+        } else if (activeModule === 'ising') {
+          stat1Value.textContent = ising.sweeps.toLocaleString('pt-BR');
+          stat2Value.textContent = `${(isingMagnetization() * 100).toFixed(0)}%`;
+        } else {
+          stat1Value.textContent = turing.ticks.toLocaleString('pt-BR');
+          stat2Value.textContent = turingPresetSelect.options[turingPresetSelect.selectedIndex].text;
         }
 
         actualSpeedCounterEl.textContent = isRunning
@@ -3276,8 +3405,12 @@
           renderGravity(width, height);
         } else if (activeModule === 'blackhole') {
           renderBlackHole(width, height);
-        } else {
+        } else if (activeModule === 'sandpile') {
           renderSandpile(width, height);
+        } else if (activeModule === 'ising') {
+          renderIsing(width, height);
+        } else {
+          renderTuring(width, height);
         }
       }
 
@@ -3290,7 +3423,7 @@
           const stepsToRun = Math.floor(stepAccumulator);
           if (stepsToRun > 0) {
             stepAccumulator -= stepsToRun;
-            const maxStepsPerFrame = 2500;
+            const maxStepsPerFrame = (activeModule === 'ising' || activeModule === 'turing') ? 4 : 2500;
             const actualBatch = Math.min(stepsToRun, maxStepsPerFrame);
 
             if (activeModule === 'langton') {
@@ -3305,8 +3438,12 @@
               for (let i = 0; i < actualBatch; i++) stepGravity();
             } else if (activeModule === 'blackhole') {
               for (let i = 0; i < actualBatch; i++) stepBlackHole();
-            } else {
+            } else if (activeModule === 'sandpile') {
               for (let i = 0; i < actualBatch; i++) stepSandpile();
+            } else if (activeModule === 'ising') {
+              for (let i = 0; i < actualBatch; i++) stepIsing();
+            } else {
+              for (let i = 0; i < actualBatch; i++) stepTuring();
             }
           }
         }
@@ -3331,6 +3468,8 @@
       tabGravity.addEventListener('click', () => switchModule('gravity'));
       tabBlackHole.addEventListener('click', () => switchModule('blackhole'));
       tabSandpile.addEventListener('click', () => switchModule('sandpile'));
+      tabIsing.addEventListener('click', () => switchModule('ising'));
+      tabTuring.addEventListener('click', () => switchModule('turing'));
 
       playPauseBtn.addEventListener('click', () => {
         setRunning(!isRunning);
@@ -3344,7 +3483,9 @@
         else if (activeModule === 'wolfram') stepWolfram();
         else if (activeModule === 'gravity') stepGravity();
         else if (activeModule === 'blackhole') stepBlackHole();
-        else stepSandpile();
+        else if (activeModule === 'sandpile') stepSandpile();
+        else if (activeModule === 'ising') stepIsing();
+        else stepTuring();
         updateHUD();
         render();
       });
@@ -3369,9 +3510,15 @@
         } else if (activeModule === 'blackhole') {
           loadBlackHolePreset(bhPresetSelect.value);
           showToast('Linha do tempo cósmica reiniciada');
-        } else {
+        } else if (activeModule === 'sandpile') {
           resetSandpile();
           showToast('Pilha de areia limpa');
+        } else if (activeModule === 'ising') {
+          resetIsing();
+          showToast('Domínios magnéticos embaralhados');
+        } else {
+          resetTuring();
+          showToast('Nova semente química criada');
         }
         updateZoomLabel();
         updateHUD();
@@ -3570,6 +3717,26 @@
         updateHUD();
         render();
       });
+
+      // Controles Módulo 8 (Modelo de Ising)
+      isingTempSlider.addEventListener('input', (e) => {
+        ising.temperature = Number(e.target.value);
+        isingTempLabel.textContent = ising.temperature.toFixed(1).replace('.', ',');
+        updateHUD();
+      });
+      isingFieldBtn.addEventListener('click', () => {
+        ising.field = ising.field === 0 ? 0.35 : ising.field > 0 ? -0.35 : 0;
+        isingFieldBtn.textContent = `Campo: ${ising.field > 0 ? '+' : ising.field < 0 ? '−' : '0'}`;
+        isingFieldBtn.classList.toggle('active', ising.field !== 0);
+        showToast('Campo externo atualizado');
+      });
+      isingRandomBtn.addEventListener('click', () => { resetIsing(); updateHUD(); render(); showToast('Miniímãs embaralhados'); });
+
+      // Controles Módulo 9 (Padrões de Turing)
+      turingPresetSelect.addEventListener('change', (e) => {
+        turing.preset = e.target.value; resetTuring(); updateHUD(); render(); showToast(`Predefinição: ${e.target.options[e.target.selectedIndex].text}`);
+      });
+      turingResetBtn.addEventListener('click', () => { resetTuring(); updateHUD(); render(); showToast('Nova perturbação química criada'); });
 
       // Controles Módulo 5 (Gravidade & Órbitas)
       gravityPresetSelect.addEventListener('change', (e) => {
@@ -4361,6 +4528,8 @@
       loadGravityPreset('solar');
       loadBlackHolePreset('andromeda');
       resetSandpile();
+      resetIsing();
+      resetTuring();
       setTargetSpeed(10);
       updateZoomLabel();
       resizeCanvas();

@@ -945,10 +945,8 @@
 
       <!-- Controles Específicos: Formiga de Langton -->
       <div id="langtonSpecificControls" class="control-group">
-        <button id="modeToggleBtn" class="btn active" title="Alternar entre pintar a grade e adicionar formigas">
-          <span id="modeIcon">✎</span>
-          <span id="modeText">Pintar</span>
-        </button>
+        <button id="paintModeBtn" class="btn active" title="Clique na grade para pintar ou apagar quadrados">✎ Pintar</button>
+        <button id="addAntModeBtn" class="btn" title="Clique na grade para adicionar uma formiga">🐜+ Adicionar Formiga</button>
       </div>
 
       <!-- Controles Específicos: Polígonos do Caos -->
@@ -1114,9 +1112,8 @@
       const presetChips = document.querySelectorAll('.preset-chip');
 
       const langtonSpecificControls = document.getElementById('langtonSpecificControls');
-      const modeToggleBtn = document.getElementById('modeToggleBtn');
-      const modeIconEl = document.getElementById('modeIcon');
-      const modeTextEl = document.getElementById('modeText');
+      const paintModeBtn = document.getElementById('paintModeBtn');
+      const addAntModeBtn = document.getElementById('addAntModeBtn');
 
       const sierpinskiSpecificControls = document.getElementById('sierpinskiSpecificControls');
       const polySidesSelect = document.getElementById('polySidesSelect');
@@ -3813,14 +3810,17 @@
       });
 
       // Controles Módulo 1 (Formiga de Langton)
-      modeToggleBtn.addEventListener('click', () => {
-        modeToggleBtn.classList.toggle('active');
-        modeToggleBtn.classList.toggle('ant-mode');
-        const isAntMode = modeToggleBtn.classList.contains('ant-mode');
-        langton.clickMode = isAntMode ? 'ant' : 'paint';
-        modeIconEl.textContent = isAntMode ? '🐜+' : '✎';
-        modeTextEl.textContent = isAntMode ? 'Adicionar Formiga' : 'Pintar';
-        showToast(isAntMode ? 'Clique na grade para adicionar uma nova formiga' : 'Clique na grade para acender ou apagar quadrados');
+      paintModeBtn.addEventListener('click', () => {
+        langton.clickMode = 'paint';
+        paintModeBtn.classList.add('active');
+        addAntModeBtn.classList.remove('active');
+        showToast('Modo pintar: clique na grade para acender ou apagar quadrados');
+      });
+      addAntModeBtn.addEventListener('click', () => {
+        langton.clickMode = 'ant';
+        addAntModeBtn.classList.add('active');
+        paintModeBtn.classList.remove('active');
+        showToast('Modo adicionar formiga: clique na grade para soltar uma nova formiga');
       });
 
       // Controles Módulo 2 (Polígonos do Caos)

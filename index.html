@@ -1,0 +1,4377 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Laboratório Visual — Langton, Caos, Vida e Gravidade</title>
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --panel-bg: rgba(15, 23, 42, 0.86);
+      --panel-border: rgba(148, 163, 184, 0.22);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #f43f5e;
+      --purple: #c084fc;
+      --emerald: #34d399;
+      --chip-bg: rgba(30, 41, 59, 0.85);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      user-select: none;
+    }
+
+    #canvasContainer {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    #canvasContainer.dragging {
+      cursor: grabbing;
+    }
+
+    canvas#simCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-dark);
+    }
+
+    /* Painel Superior */
+    .top-hud {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .card {
+      background: var(--panel-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .brand-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--text-main);
+    }
+
+    .author-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: var(--chip-bg);
+      color: var(--text-muted);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+      border-color: rgba(148, 163, 184, 0.45);
+    }
+
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .rules-box {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      max-width: 460px;
+    }
+
+    .rules-box strong {
+      color: var(--text-main);
+    }
+
+    .theory-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .theory-header:hover {
+      background: rgba(51, 65, 85, 0.75);
+      border-color: rgba(148, 163, 184, 0.4);
+    }
+
+    .theory-summary-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .theory-toggle-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .theory-body {
+      margin-top: 8px;
+      padding: 9px 11px;
+      background: rgba(9, 13, 22, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 10px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+
+    .theory-body p {
+      margin-bottom: 6px;
+    }
+
+    .theory-body p:last-child {
+      margin-bottom: 0;
+    }
+
+    .theory-credit {
+      margin-top: 7px;
+      padding-top: 6px;
+      border-top: 1px dashed rgba(148, 163, 184, 0.24);
+      font-size: 11.5px;
+      color: #93c5fd;
+    }
+
+    .badge-on {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .badge-off {
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    .stats-card {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+    }
+
+    /* Barra de Controles Inferior */
+    .bottom-dock {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(980px, calc(100vw - 24px));
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--chip-bg);
+      color: var(--text-main);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: rgba(51, 65, 85, 0.95);
+      border-color: rgba(148, 163, 184, 0.45);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: #082f49;
+      border-color: transparent;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #0369a1, #7dd3fc);
+    }
+
+    .btn-warning {
+      background: linear-gradient(135deg, #d97706, #fbbf24);
+      color: #451a03;
+      border-color: transparent;
+      font-weight: 700;
+    }
+
+    .btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn.ant-mode {
+      background: rgba(244, 63, 94, 0.2);
+      border-color: var(--danger);
+      color: #fda4af;
+    }
+
+    .zoom-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      min-width: 46px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .speed-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .speed-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 96px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.25);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+      cursor: pointer;
+    }
+
+    .preset-chip {
+      background: rgba(30, 41, 59, 0.75);
+      color: var(--text-muted);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-chip:hover {
+      color: var(--text-main);
+    }
+
+    .preset-chip.active {
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    select {
+      background: var(--chip-bg);
+      color: var(--text-main);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translate(-50%, -20px);
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--accent);
+      color: var(--text-main);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 50;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Selo Clicável & Convite Gentil de Apoio (Café) */
+    .coffee-trigger-btn {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #fbbf24;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .coffee-trigger-btn:hover {
+      background: rgba(245, 158, 11, 0.25);
+      transform: translateY(-1px);
+    }
+
+    .coffee-nudge {
+      position: fixed;
+      right: 16px;
+      bottom: 126px;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      z-index: 35;
+      max-width: 310px;
+      animation: nudgeSlideIn 0.35s ease;
+    }
+
+    @keyframes nudgeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .coffee-nudge-text {
+      font-size: 12px;
+      line-height: 1.35;
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+
+    .coffee-nudge-text strong {
+      color: #fbbf24;
+    }
+
+    .coffee-nudge-close {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 15px;
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 6px;
+    }
+
+    .coffee-nudge-close:hover {
+      color: #f8fafc;
+      background: rgba(148, 163, 184, 0.15);
+    }
+
+    /* Modal PIX — Pague um Café para o Criador */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .coffee-modal {
+      width: min(430px, 100%);
+      background: #0d1322;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+      overflow: hidden;
+      animation: modalPop 0.2s ease;
+    }
+
+    @keyframes modalPop {
+      from {
+        opacity: 0;
+        transform: scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .coffee-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: rgba(30, 41, 59, 0.65);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 13px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .coffee-modal-close {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 18px;
+      cursor: pointer;
+      line-height: 1;
+      padding: 4px 7px;
+      border-radius: 8px;
+    }
+
+    .coffee-modal-close:hover {
+      background: rgba(148, 163, 184, 0.18);
+      color: #ffffff;
+    }
+
+    .coffee-modal-body {
+      padding: 20px 18px;
+      text-align: center;
+    }
+
+    .coffee-hero-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #f59e0b;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .coffee-hero-desc {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      margin-bottom: 16px;
+    }
+
+    .coffee-hero-desc strong {
+      color: #f8fafc;
+    }
+
+    .pix-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .pix-region-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #38bdf8;
+      margin-bottom: 12px;
+      letter-spacing: 0.02em;
+    }
+
+    .pix-qr-frame {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      padding: 10px;
+      border-radius: 14px;
+      border: 3px solid #22d3ee;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.25);
+      margin-bottom: 14px;
+    }
+
+    canvas#pixQrCanvas {
+      display: block;
+      width: 176px;
+      height: 176px;
+      image-rendering: pixelated;
+    }
+
+    .pix-key-display {
+      background: rgba(9, 13, 22, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #38bdf8;
+      margin-bottom: 10px;
+      user-select: all;
+    }
+
+    .pix-action-btn {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: filter 0.15s ease, transform 0.1s ease;
+    }
+
+    .pix-action-btn:active {
+      transform: scale(0.985);
+    }
+
+    .pix-btn-green {
+      background: #15803d;
+      color: #ffffff;
+      border: 1px solid #22c55e;
+      margin-bottom: 8px;
+    }
+
+    .pix-btn-green:hover {
+      filter: brightness(1.1);
+    }
+
+    .pix-btn-dark {
+      background: rgba(30, 41, 59, 0.9);
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+    }
+
+    .pix-btn-dark:hover {
+      background: rgba(51, 65, 85, 0.95);
+    }
+
+    @media (max-width: 720px) {
+      .top-hud {
+        flex-direction: column;
+        align-items: stretch;
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        gap: 8px;
+      }
+
+      .stats-card {
+        justify-content: space-between;
+        padding: 8px 12px;
+      }
+
+      .stat-item {
+        align-items: flex-start;
+      }
+
+      .rules-box {
+        font-size: 11.5px;
+      }
+
+      .bottom-dock {
+        bottom: 10px;
+        width: calc(100vw - 20px);
+      }
+
+      .card {
+        padding: 10px 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Canvas Interativo em Tela Cheia -->
+  <div id="canvasContainer">
+    <canvas id="simCanvas"></canvas>
+  </div>
+
+  <!-- Notificação Flutuante -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Convite Discreto (aparece suavemente após explorar por um tempo) -->
+  <div id="coffeeNudge" class="coffee-nudge hidden" role="region" aria-label="Apoiar o criador">
+    <div id="coffeeNudgeOpen" class="coffee-nudge-text">
+      ☕ Curtindo o laboratório? <strong>Pague um café para o criador</strong> (sem compromisso!).
+    </div>
+    <button id="coffeeNudgeClose" class="coffee-nudge-close" title="Fechar aviso" aria-label="Fechar aviso">✕</button>
+  </div>
+
+  <!-- Modal PIX — Pague um Café para o Criador -->
+  <div id="coffeeModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="coffeeModalHeading">
+    <div class="coffee-modal">
+      <div class="coffee-modal-header">
+        <span>☕ Pague um Café para o Criador</span>
+        <button id="coffeeModalCloseBtn" class="coffee-modal-close" aria-label="Fechar janela">✕</button>
+      </div>
+      <div class="coffee-modal-body">
+        <h2 id="coffeeModalHeading" class="coffee-hero-title">☕ Pague um Café para o Criador</h2>
+        <p class="coffee-hero-desc">
+          Gostou do <strong>Laboratório Matemático</strong>? Ele foi feito com carinho para você explorar ciência e matemática offline e sem anúncios!<br />
+          Se quiser, contribua com qualquer valor para apoiar o desenvolvedor <strong>Marco Costa</strong>.
+        </p>
+
+        <div class="pix-box">
+          <div class="pix-region-label">🇧🇷 Apoio no Brasil (PIX Instantâneo — valor livre):</div>
+
+          <div class="pix-qr-frame">
+            <canvas id="pixQrCanvas" width="176" height="176"></canvas>
+          </div>
+
+          <div class="pix-key-display">Chave PIX (CNPJ): 53.436.644/0001-93</div>
+
+          <button id="copyPixKeyBtn" class="pix-action-btn pix-btn-green">
+            📋 Copiar Chave PIX
+          </button>
+          <button id="copyPixPayloadBtn" class="pix-action-btn pix-btn-dark">
+            📄 Copiar Código PIX Copia e Cola
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD Superior -->
+  <header class="top-hud">
+    <div class="card">
+      <div class="brand-row">
+        <span class="brand-title">Laboratório Matemático</span>
+        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+          <span class="author-badge">✦ Desenvolvido por Marco Costa</span>
+          <button id="openCoffeeBtn" class="coffee-trigger-btn" title="Pague um café para o criador">☕ Café</button>
+        </div>
+      </div>
+
+      <nav class="tabs" role="tablist" aria-label="Módulos de Simulação">
+        <button id="tabLangton" class="tab-btn active" role="tab" aria-selected="true">🐜 Formiga de Langton</button>
+        <button id="tabSierpinski" class="tab-btn" role="tab" aria-selected="false">🔺 Polígonos do Caos</button>
+        <button id="tabLife" class="tab-btn" role="tab" aria-selected="false">🧬 Jogo da Vida</button>
+        <button id="tabWolfram" class="tab-btn" role="tab" aria-selected="false">📐 Autômatos 1D</button>
+        <button id="tabGravity" class="tab-btn" role="tab" aria-selected="false">🪐 Gravidade & Órbitas</button>
+        <button id="tabBlackHole" class="tab-btn" role="tab" aria-selected="false">🕳️ Buracos Negros</button>
+        <button id="tabSandpile" class="tab-btn" role="tab" aria-selected="false">⏳ Pilha de Areia</button>
+      </nav>
+
+      <!-- Caixa Retrátil de Teoria e Regras -->
+      <div class="rules-box">
+        <div id="theoryToggleBtn" class="theory-header" role="button" tabindex="0" aria-expanded="true">
+          <span id="theorySummaryTitle" class="theory-summary-title">📖 Sobre a Teoria & Regras</span>
+          <span id="theoryToggleTag" class="theory-toggle-tag">▲ Ocultar</span>
+        </div>
+
+        <div id="theoryBody" class="theory-body">
+          <!-- Regras Módulo 1 -->
+          <div id="rulesLangton">
+            <p>• <strong>Quadrado vazio:</strong> vira 90° à direita, <span class="badge-on">acende</span> e avança.</p>
+            <p>• <strong>Quadrado aceso:</strong> vira 90° à esquerda, <span class="badge-off">apaga</span> e avança.</p>
+            <p>Nos primeiros ~10.000 passos o movimento parece totalmente caótico, mas subitamente emerge uma ordem espontânea: a formiga constrói uma "rodovia" diagonal infinita a cada 104 passos.</p>
+            <div class="theory-credit">
+              <strong>Autoria:</strong> Inventada por <strong>Christopher Langton</strong> (1986), pesquisador pioneiro da Vida Artificial no Santa Fe Institute. É um sistema Turing-completo.
+            </div>
+          </div>
+
+          <!-- Regras Módulo 2 -->
+          <div id="rulesSierpinski" class="hidden">
+            <p>• Polígono: <strong id="polyRuleTitle">Triângulo</strong> | Salto: <strong id="ratioRuleText">50%</strong> | Regra: <strong id="restrictionRuleText">sorteio livre</strong></p>
+            <p>O <em>Jogo do Caos</em> demonstra como escolhas puramente aleatórias (sorteio de vértices) convergem para um atrator determinístico perfeitamente autossimilar (fractal), onde cada parte contém cópias reduzidas do todo.</p>
+            <div class="theory-credit">
+              <strong>Autoria:</strong> Fractal descrito pelo matemático polonês <strong>Wacław Sierpiński</strong> (1915); algoritmo do Jogo do Caos popularizado por <strong>Michael Barnsley</strong> (1988).
+            </div>
+          </div>
+
+          <!-- Regras Módulo 3 -->
+          <div id="rulesLife" class="hidden">
+            <p>• <strong>Nasce (B3):</strong> célula morta com exatamente 3 vizinhos ganha vida.</p>
+            <p>• <strong>Sobrevive (S23):</strong> célula viva com 2 ou 3 vizinhos sobrevive; fora disso morre por solidão ou superpopulação.</p>
+            <p>É um autômato celular de "zero jogadores": toda a evolução depende apenas da configuração inicial, gerando naves espaciais, osciladores e até computadores universais dentro da grade.</p>
+            <div class="theory-credit">
+              <strong>Autoria:</strong> Criado pelo matemático britânico <strong>John Horton Conway</strong> (1970) e divulgado por Martin Gardner na revista <em>Scientific American</em>.
+            </div>
+          </div>
+
+          <!-- Regras Módulo 4 -->
+          <div id="rulesWolfram" class="hidden">
+            <p>• <strong>Regra Ativa:</strong> <strong id="wolframRuleTitle">Regra 30 (Caos & Aleatoriedade)</strong></p>
+            <p>Cada nova linha horizontal é calculada olhando os <strong>3 quadrados logo acima</strong> (esquerda, centro e direita). Como há $2^3 = 8$ combinações possíveis, existem exatamente $2^8 = 256$ regras elementares.</p>
+            <p>A <strong>Regra 90</strong> gera o Triângulo de Sierpinski; a <strong>Regra 30</strong> produz caos (usada na natureza em conchas <em>Conus textile</em>); e a <strong>Regra 110</strong> é comprovadamente Turing-completa.</p>
+            <div class="theory-credit">
+              <strong>Autoria:</strong> Sistematizados e classificados pelo físico e cientista da computação <strong>Stephen Wolfram</strong> (1983) e explorados na obra <em>A New Kind of Science</em> (2002).
+            </div>
+          </div>
+
+          <!-- Regras Módulo 5 -->
+          <div id="rulesGravity" class="hidden">
+            <p>• <strong>Lei da Gravitação Universal:</strong> $F = G \frac{m_1 m_2}{r^2}$ — cada corpo atrai todos os demais proporcionalmente à massa e inversamente ao quadrado da distância.</p>
+            <p>• <strong>Interação:</strong> No modo <strong>🪐 Lançar Planeta</strong>, clique, arraste e solte para dar velocidade inicial (estilingue) e tentar criar órbitas estáveis.</p>
+            <div class="theory-credit">
+              <strong>Autoria:</strong> Formulada por <strong>Isaac Newton</strong> (<em>Principia Mathematica</em>, 1687); soluções periódicas de 3 corpos descobertas por <strong>Joseph-Louis Lagrange</strong> (1772) e <strong>Cristopher Moore</strong> (1993, órbita Figura-8).
+            </div>
+          </div>
+
+          <!-- Regras Módulo 6 -->
+          <div id="rulesBlackHole" class="hidden">
+            <p>• <strong>Cenário Ativo:</strong> <strong id="bhScenarioDesc">Fusão Via Láctea (Sgr A*) × Andrômeda (M31*)</strong></p>
+            <p>• <strong>Escala do Relógio Cósmico:</strong> <span id="bhTimeScaleNote">Cada ciclo avança milhões de anos, pois galáxias levam bilhões de anos para colidir.</span></p>
+            <p>• <strong>Horizonte de Eventos:</strong> O raio de não-retorno é $R_s = \frac{2GM}{c^2}$. Ao acelerar o tempo, observe as forças de maré e a curvatura da luz.</p>
+            <div class="theory-credit">
+              <strong>Autoria:</strong> Solução exata de <strong>Karl Schwarzschild</strong> (1916) na Relatividade Geral de <strong>Albert Einstein</strong> (1915); observações do centro galáctico por <strong>Reinhard Genzel & Andrea Ghez</strong> (Nobel 2020) e imagem de <strong>M87*</strong> pelo <strong>Event Horizon Telescope</strong> (2019).
+            </div>
+          </div>
+
+          <!-- Regras Módulo 7 -->
+          <div id="rulesSandpile" class="hidden">
+            <p>• <strong>Regra da Avalanche:</strong> A cada passo um grão cai no centro (ou onde você clicar). Sempre que uma casa acumula <strong>4 ou mais grãos</strong>, ela se esvazia em 4 e envia <strong>1 grão</strong> para cima, direita, baixo e esquerda.</p>
+            <p>• <strong>Cores dos Estados:</strong> <span style="color:#64748b;font-weight:700;">0 (vazio)</span>, <span style="color:#38bdf8;font-weight:700;">1 (azul)</span>, <span style="color:#10b981;font-weight:700;">2 (verde)</span> e <span style="color:#f59e0b;font-weight:700;">3 (âmbar)</span>. O sistema se auto-organiza no estado crítico, gerando mandalas fractais e avalanches que seguem leis de potência (como terremotos e bolsas de valores).</p>
+            <div class="theory-credit">
+              <strong>Autoria:</strong> Criado pelos físicos <strong>Per Bak, Chao Tang e Kurt Wiesenfeld</strong> (1987), marco fundador da teoria da <strong>Criticalidade Auto-Organizada</strong> (<em>Self-Organized Criticality</em>).
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Placar em Tempo Real -->
+    <div class="card stats-card">
+      <div class="stat-item">
+        <span id="stat1Label" class="stat-label">Passos</span>
+        <span id="stat1Value" class="stat-value">0</span>
+      </div>
+      <div class="stat-item">
+        <span id="stat2Label" class="stat-label">Acesos</span>
+        <span id="stat2Value" class="stat-value">0</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Taxa Real</span>
+        <span id="actualSpeedCounter" class="stat-value">Pausado</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Barra de Controles Inferior -->
+  <footer class="bottom-dock card">
+    <!-- Linha 1: Execução, Zoom e Velocidade -->
+    <div class="controls-row">
+      <div class="control-group">
+        <button id="playPauseBtn" class="btn btn-primary" title="Iniciar ou Pausar (Espaço)">
+          <span id="playPauseIcon">▶</span>
+          <span id="playPauseText">Iniciar</span>
+        </button>
+        <button id="stepBtn" class="btn" title="Avançar 1 passo (Seta Direita)">⏭ 1 Passo</button>
+        <button id="resetBtn" class="btn" title="Reiniciar (R)">↺ Limpar</button>
+      </div>
+
+      <div class="control-group">
+        <button id="zoomOutBtn" class="btn" title="Afastar Zoom (-)">−</button>
+        <span id="zoomLabel" class="zoom-badge">18px</span>
+        <button id="zoomInBtn" class="btn" title="Aproximar Zoom (+)">+</button>
+        <button id="centerBtn" class="btn" title="Centralizar câmera">⌖</button>
+      </div>
+
+      <div class="speed-box">
+        <input id="speedSlider" type="range" min="0" max="1000" value="270" aria-label="Velocidade da simulação" />
+        <span id="targetSpeedLabel" class="speed-label">10 passos/s</span>
+      </div>
+    </div>
+
+    <!-- Linha 2: Atalhos de Velocidade e Controles Específicos do Módulo -->
+    <div class="controls-row">
+      <div class="control-group">
+        <button class="preset-chip" data-speed="1">1/s</button>
+        <button class="preset-chip active" data-speed="10">10/s</button>
+        <button class="preset-chip" data-speed="60">60/s</button>
+        <button class="preset-chip" data-speed="500">500/s</button>
+        <button class="preset-chip" data-speed="5000">5.000/s</button>
+      </div>
+
+      <!-- Controles Específicos: Formiga de Langton -->
+      <div id="langtonSpecificControls" class="control-group">
+        <button id="modeToggleBtn" class="btn active">
+          <span id="modeIcon">✎</span>
+          <span id="modeText">Pintar</span>
+        </button>
+      </div>
+
+      <!-- Controles Específicos: Polígonos do Caos -->
+      <div id="sierpinskiSpecificControls" class="control-group hidden">
+        <select id="polySidesSelect" aria-label="Número de lados do polígono">
+          <option value="3" selected>Triângulo (3)</option>
+          <option value="4">Quadrado (4)</option>
+          <option value="5">Pentágono (5)</option>
+          <option value="6">Hexágono (6)</option>
+          <option value="7">Heptágono (7)</option>
+          <option value="8">Octógono (8)</option>
+          <option value="9">Eneágono (9)</option>
+          <option value="10">Decágono (10)</option>
+        </select>
+
+        <div class="control-group" style="gap: 4px;">
+          <input id="chaosRatioSlider" type="range" min="30" max="85" value="50" style="width: 72px;" title="Fator de salto r" />
+          <span id="chaosRatioLabel" class="zoom-badge" style="min-width: 36px;">50%</span>
+        </div>
+
+        <select id="chaosRestrictionSelect" aria-label="Restrição de vértice">
+          <option value="none">Livre</option>
+          <option value="noRepeat">Não repetir</option>
+          <option value="noNeighbor">Não vizinhos</option>
+        </select>
+
+        <button id="autoRuleBtn" class="btn active" title="Aplicar proporção fractal ideal automaticamente">✦ Auto</button>
+        <button id="toggleGuidesBtn" class="btn active" title="Mostrar linha do último salto">Linhas Guia</button>
+        <button id="toggleColorModeBtn" class="btn active" title="Alternar coloração por vértice">Por Vértice</button>
+      </div>
+
+      <!-- Controles Específicos: Jogo da Vida -->
+      <div id="lifeSpecificControls" class="control-group hidden">
+        <select id="lifePresetSelect" aria-label="Padrão clássico">
+          <option value="gosper" selected>Canhão de Gosper</option>
+          <option value="glider">Planador (Glider)</option>
+          <option value="lwss">Nave Leve (LWSS)</option>
+          <option value="pulsar">Pulsar (Período 3)</option>
+          <option value="rpentomino">R-Pentomino (Caótico)</option>
+        </select>
+        <button id="lifeLoadPresetBtn" class="btn">Carregar Padrão</button>
+        <button id="lifeRandomBtn" class="btn">🎲 Sopa Aleatória</button>
+      </div>
+
+      <!-- Controles Específicos: Autômatos Elementares 1D -->
+      <div id="wolframSpecificControls" class="control-group hidden">
+        <select id="wolframRuleSelect" aria-label="Selecionar Regra Elementar">
+          <option value="30" selected>Regra 30 (Caos)</option>
+          <option value="90">Regra 90 (Sierpinski)</option>
+          <option value="110">Regra 110 (Complexa)</option>
+          <option value="184">Regra 184 (Tráfego)</option>
+          <option value="54">Regra 54 (Estruturas)</option>
+          <option value="73">Regra 73 (Simétrica)</option>
+          <option value="150">Regra 150 (Fractal)</option>
+        </select>
+        <button id="wolframSeedSingleBtn" class="btn active" title="Iniciar com 1 célula acesa no topo">• Ponto Único</button>
+        <button id="wolframSeedRandomBtn" class="btn" title="Iniciar com linha superior aleatória">🎲 Linha Aleatória</button>
+      </div>
+
+      <!-- Controles Específicos: Gravidade & Órbitas -->
+      <div id="gravitySpecificControls" class="control-group hidden">
+        <select id="gravityPresetSelect" aria-label="Cenário Gravitacional">
+          <option value="solar" selected>Sistema Solar</option>
+          <option value="figure8">3 Corpos (Figura-8)</option>
+          <option value="binary">Estrela Binária</option>
+          <option value="cluster">Aglomerado Caótico</option>
+        </select>
+        <button id="gravityToolBtn" class="btn active" title="Alternar entre Lançar Planeta e Mover Câmera">🪐 Lançar Planeta</button>
+        <button id="gravityTrailsBtn" class="btn active" title="Exibir rastros orbitais">Rastros</button>
+        <button id="gravityMergeBtn" class="btn active" title="Fundir corpos ao colidir">Fusões</button>
+      </div>
+
+      <!-- Controles Específicos: Buracos Negros & Acelerador Cósmico -->
+      <div id="blackHoleSpecificControls" class="control-group hidden">
+        <select id="bhPresetSelect" aria-label="Buraco Negro Famoso">
+          <option value="andromeda" selected>Via Láctea × Andrômeda (Sgr A* + M31*)</option>
+          <option value="s2star">Sagittarius A* & Estrelas-S (Precessão)</option>
+          <option value="m87">M87* (6,5 Bi M☉ & Disco de Acreção)</option>
+          <option value="cygnus">Cygnus X-1 (Buraco Negro Estelar)</option>
+        </select>
+        <button id="bhToolBtn" class="btn active" title="Alternar entre Disparar Fóton/Estrela e Mover Câmera">✨ Disparar Fóton</button>
+        <button id="bhShowLensBtn" class="btn active" title="Exibir Esfera de Fótons e Horizonte de Eventos">Horizonte & Lente</button>
+      </div>
+
+      <!-- Controles Específicos: Pilha de Areia Abeliana (BTW) -->
+      <div id="sandpileSpecificControls" class="control-group hidden">
+        <button id="sandDrop100Btn" class="btn" title="Soltar 100 grãos instantaneamente no centro">+100 Grãos</button>
+        <button id="sandDrop1000Btn" class="btn active" title="Soltar 1.000 grãos instantaneamente para revelar padrões fractais">+1.000 Grãos</button>
+        <button id="sandShowNumbersBtn" class="btn" title="Mostrar quantidade de grãos (1, 2, 3) dentro de cada casa">Números</button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    function initSimulationApp() {
+      // --- Referências de DOM ---
+      const canvas = document.getElementById('simCanvas');
+      const container = document.getElementById('canvasContainer');
+      if (!canvas || !container) return;
+
+      const ctx = canvas.getContext('2d', { alpha: false });
+
+      const tabLangton = document.getElementById('tabLangton');
+      const tabSierpinski = document.getElementById('tabSierpinski');
+      const tabLife = document.getElementById('tabLife');
+      const tabWolfram = document.getElementById('tabWolfram');
+      const tabGravity = document.getElementById('tabGravity');
+      const tabBlackHole = document.getElementById('tabBlackHole');
+      const tabSandpile = document.getElementById('tabSandpile');
+
+      const theoryToggleBtn = document.getElementById('theoryToggleBtn');
+      const theoryToggleTag = document.getElementById('theoryToggleTag');
+      const theorySummaryTitle = document.getElementById('theorySummaryTitle');
+      const theoryBody = document.getElementById('theoryBody');
+
+      const rulesLangton = document.getElementById('rulesLangton');
+      const rulesSierpinski = document.getElementById('rulesSierpinski');
+      const rulesLife = document.getElementById('rulesLife');
+      const rulesWolfram = document.getElementById('rulesWolfram');
+      const rulesGravity = document.getElementById('rulesGravity');
+      const rulesBlackHole = document.getElementById('rulesBlackHole');
+      const rulesSandpile = document.getElementById('rulesSandpile');
+      const wolframRuleTitle = document.getElementById('wolframRuleTitle');
+      const bhScenarioDesc = document.getElementById('bhScenarioDesc');
+      const bhTimeScaleNote = document.getElementById('bhTimeScaleNote');
+
+      const stat1Label = document.getElementById('stat1Label');
+      const stat1Value = document.getElementById('stat1Value');
+      const stat2Label = document.getElementById('stat2Label');
+      const stat2Value = document.getElementById('stat2Value');
+      const actualSpeedCounterEl = document.getElementById('actualSpeedCounter');
+
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const playPauseIcon = document.getElementById('playPauseIcon');
+      const playPauseText = document.getElementById('playPauseText');
+      const stepBtn = document.getElementById('stepBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const zoomOutBtn = document.getElementById('zoomOutBtn');
+      const zoomLabelEl = document.getElementById('zoomLabel');
+      const zoomInBtn = document.getElementById('zoomInBtn');
+      const centerBtn = document.getElementById('centerBtn');
+
+      const speedSlider = document.getElementById('speedSlider');
+      const targetSpeedLabel = document.getElementById('targetSpeedLabel');
+      const presetChips = document.querySelectorAll('.preset-chip');
+
+      const langtonSpecificControls = document.getElementById('langtonSpecificControls');
+      const modeToggleBtn = document.getElementById('modeToggleBtn');
+      const modeIconEl = document.getElementById('modeIcon');
+      const modeTextEl = document.getElementById('modeText');
+
+      const sierpinskiSpecificControls = document.getElementById('sierpinskiSpecificControls');
+      const polySidesSelect = document.getElementById('polySidesSelect');
+      const chaosRatioSlider = document.getElementById('chaosRatioSlider');
+      const chaosRatioLabel = document.getElementById('chaosRatioLabel');
+      const chaosRestrictionSelect = document.getElementById('chaosRestrictionSelect');
+      const autoRuleBtn = document.getElementById('autoRuleBtn');
+      const polyRuleTitle = document.getElementById('polyRuleTitle');
+      const ratioRuleText = document.getElementById('ratioRuleText');
+      const restrictionRuleText = document.getElementById('restrictionRuleText');
+      const toggleGuidesBtn = document.getElementById('toggleGuidesBtn');
+      const toggleColorModeBtn = document.getElementById('toggleColorModeBtn');
+
+      const lifeSpecificControls = document.getElementById('lifeSpecificControls');
+      const lifePresetSelect = document.getElementById('lifePresetSelect');
+      const lifeLoadPresetBtn = document.getElementById('lifeLoadPresetBtn');
+      const lifeRandomBtn = document.getElementById('lifeRandomBtn');
+
+      const wolframSpecificControls = document.getElementById('wolframSpecificControls');
+      const wolframRuleSelect = document.getElementById('wolframRuleSelect');
+      const wolframSeedSingleBtn = document.getElementById('wolframSeedSingleBtn');
+      const wolframSeedRandomBtn = document.getElementById('wolframSeedRandomBtn');
+
+      const gravitySpecificControls = document.getElementById('gravitySpecificControls');
+      const gravityPresetSelect = document.getElementById('gravityPresetSelect');
+      const gravityToolBtn = document.getElementById('gravityToolBtn');
+      const gravityTrailsBtn = document.getElementById('gravityTrailsBtn');
+      const gravityMergeBtn = document.getElementById('gravityMergeBtn');
+
+      const blackHoleSpecificControls = document.getElementById('blackHoleSpecificControls');
+      const bhPresetSelect = document.getElementById('bhPresetSelect');
+      const bhToolBtn = document.getElementById('bhToolBtn');
+      const bhShowLensBtn = document.getElementById('bhShowLensBtn');
+
+      const sandpileSpecificControls = document.getElementById('sandpileSpecificControls');
+      const sandDrop100Btn = document.getElementById('sandDrop100Btn');
+      const sandDrop1000Btn = document.getElementById('sandDrop1000Btn');
+      const sandShowNumbersBtn = document.getElementById('sandShowNumbersBtn');
+
+      const toastEl = document.getElementById('toast');
+
+      // --- Estado Global de Execução e Interação ---
+      let activeModule = 'langton'; // 'langton' | 'sierpinski' | 'life' | 'wolfram' | 'gravity' | 'blackhole' | 'sandpile'
+      let isTheoryOpen = true;
+      let isRunning = false;
+      let targetStepsPerSec = 10;
+      let stepAccumulator = 0;
+      let lastFrameTime = performance.now();
+
+      // Medição de velocidade real (passos/s)
+      let measuredSteps = 0;
+      let speedMeasureTimestamp = performance.now();
+      let displayedActualSpeed = 0;
+
+      // Controle de arrastar / pinça
+      let isPointerDown = false;
+      let isDragging = false;
+      let dragStartX = 0;
+      let dragStartY = 0;
+      let dragCurrentX = 0;
+      let dragCurrentY = 0;
+      let camStartX = 0;
+      let camStartY = 0;
+      let lastPinchDist = null;
+      let toastTimeout = null;
+
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, 2000);
+      }
+
+      // Escala logarítmica para o slider (0..1000 -> 1..5000 passos/s)
+      function sliderToSpeed(val) {
+        const minLog = Math.log(1);
+        const maxLog = Math.log(5000);
+        const scale = (maxLog - minLog) / 1000;
+        return Math.round(Math.exp(minLog + scale * val));
+      }
+
+      function speedToSlider(speed) {
+        const minLog = Math.log(1);
+        const maxLog = Math.log(5000);
+        const scale = (maxLog - minLog) / 1000;
+        return Math.round((Math.log(Math.max(1, speed)) - minLog) / scale);
+      }
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        render();
+      }
+
+      function packCoord(x, y) {
+        return `${x},${y}`;
+      }
+
+      // ========================================================================
+      // MÓDULO 1: FORMIGA DE LANGTON
+      // ========================================================================
+      const DIR_VECTORS = [
+        { dx: 0, dy: -1 }, // 0: Norte
+        { dx: 1, dy: 0 },  // 1: Leste
+        { dx: 0, dy: 1 },  // 2: Sul
+        { dx: -1, dy: 0 }  // 3: Oeste
+      ];
+
+      const langton = {
+        activeCells: new Set(),
+        ant: { x: 0, y: 0, dir: 0 },
+        steps: 0,
+        clickMode: 'toggle', // 'toggle' | 'ant'
+        camera: {
+          x: 0.5,
+          y: 0.5,
+          cellSize: 18,
+          minZoom: 2,
+          maxZoom: 96
+        }
+      };
+
+      function resetLangton() {
+        langton.activeCells.clear();
+        langton.ant = { x: 0, y: 0, dir: 0 };
+        langton.steps = 0;
+        langton.camera.x = 0.5;
+        langton.camera.y = 0.5;
+      }
+
+      function stepLangton() {
+        const { x, y, dir } = langton.ant;
+        const key = packCoord(x, y);
+        const isLit = langton.activeCells.has(key);
+
+        let nextDir;
+        if (!isLit) {
+          // Quadrado vazio: vira à direita, acende e anda
+          nextDir = (dir + 1) % 4;
+          langton.activeCells.add(key);
+        } else {
+          // Quadrado aceso: vira à esquerda, apaga e anda
+          nextDir = (dir + 3) % 4;
+          langton.activeCells.delete(key);
+        }
+
+        const vec = DIR_VECTORS[nextDir];
+        langton.ant.dir = nextDir;
+        langton.ant.x = x + vec.dx;
+        langton.ant.y = y + vec.dy;
+        langton.steps++;
+        measuredSteps++;
+      }
+
+      function renderLangton(width, height) {
+        const cam = langton.camera;
+        const size = cam.cellSize;
+        const centerX = width / 2;
+        const centerY = height / 2;
+
+        const minGx = Math.floor(cam.x - centerX / size) - 1;
+        const maxGx = Math.ceil(cam.x + centerX / size) + 1;
+        const minGy = Math.floor(cam.y - centerY / size) - 1;
+        const maxGy = Math.ceil(cam.y + centerY / size) + 1;
+
+        // 1. Quadrados acesos
+        const pad = size >= 8 ? 1 : 0;
+        ctx.fillStyle = '#38bdf8';
+        for (let gx = minGx; gx <= maxGx; gx++) {
+          for (let gy = minGy; gy <= maxGy; gy++) {
+            if (!langton.activeCells.has(packCoord(gx, gy))) continue;
+            const sx = centerX + (gx - cam.x) * size;
+            const sy = centerY + (gy - cam.y) * size;
+            ctx.fillRect(sx + pad, sy + pad, Math.max(1, size - pad * 2), Math.max(1, size - pad * 2));
+          }
+        }
+
+        // 2. Linhas da matriz
+        if (size >= 6) {
+          ctx.lineWidth = 1;
+          for (let gx = minGx; gx <= maxGx; gx++) {
+            const sx = Math.round(centerX + (gx - cam.x) * size) + 0.5;
+            ctx.strokeStyle = gx % 10 === 0 ? 'rgba(148, 163, 184, 0.28)' : 'rgba(148, 163, 184, 0.13)';
+            ctx.beginPath();
+            ctx.moveTo(sx, 0);
+            ctx.lineTo(sx, height);
+            ctx.stroke();
+          }
+          for (let gy = minGy; gy <= maxGy; gy++) {
+            const sy = Math.round(centerY + (gy - cam.y) * size) + 0.5;
+            ctx.strokeStyle = gy % 10 === 0 ? 'rgba(148, 163, 184, 0.28)' : 'rgba(148, 163, 184, 0.13)';
+            ctx.beginPath();
+            ctx.moveTo(0, sy);
+            ctx.lineTo(width, sy);
+            ctx.stroke();
+          }
+        }
+
+        // 3. Desenho da Formiga
+        const antScreenX = centerX + (langton.ant.x + 0.5 - cam.x) * size;
+        const antScreenY = centerY + (langton.ant.y + 0.5 - cam.y) * size;
+
+        if (
+          antScreenX >= -size &&
+          antScreenX <= width + size &&
+          antScreenY >= -size &&
+          antScreenY <= height + size
+        ) {
+          ctx.save();
+          ctx.translate(antScreenX, antScreenY);
+          ctx.rotate((langton.ant.dir * Math.PI) / 2);
+
+          const radius = Math.max(3.5, size * 0.36);
+
+          // Brilho
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.32)';
+          ctx.beginPath();
+          ctx.arc(0, 0, radius * 1.45, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Triângulo direcional
+          ctx.fillStyle = '#f43f5e';
+          ctx.beginPath();
+          ctx.moveTo(0, -radius * 1.15);
+          ctx.lineTo(radius * 0.85, radius * 0.9);
+          ctx.lineTo(0, radius * 0.5);
+          ctx.lineTo(-radius * 0.85, radius * 0.9);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = '#ffe4e6';
+          ctx.lineWidth = Math.max(1, size * 0.06);
+          ctx.stroke();
+
+          ctx.restore();
+        }
+      }
+
+      // ========================================================================
+      // MÓDULO 2: POLÍGONOS DO CAOS (SIERPINSKI & N-FLAKES)
+      // ========================================================================
+      const POLY_NAMES = {
+        3: 'Triângulo',
+        4: 'Quadrado',
+        5: 'Pentágono',
+        6: 'Hexágono',
+        7: 'Heptágono',
+        8: 'Octógono',
+        9: 'Eneágono',
+        10: 'Decágono'
+      };
+
+      const RESTRICTION_LABELS = {
+        none: 'sorteio livre',
+        noRepeat: 'não repetir vértice',
+        noNeighbor: 'não escolher vizinhos'
+      };
+
+      // Buffer offscreen de alta resolução para milhões de pontos sem queda de FPS
+      const BUFFER_SIZE = 2400;
+      const BUFFER_HALF = BUFFER_SIZE / 2;
+      const BUFFER_UNIT = 1040;
+      const offscreenCanvas = document.createElement('canvas');
+      offscreenCanvas.width = BUFFER_SIZE;
+      offscreenCanvas.height = BUFFER_SIZE;
+      const offscreenCtx = offscreenCanvas.getContext('2d');
+
+      const MAX_HISTORY_POINTS = 250000;
+
+      const sierpinski = {
+        sides: 3,
+        ratio: 0.5,
+        restriction: 'none',
+        autoRule: true,
+        vertices: [],
+        current: { x: 0, y: 0 },
+        lastFrom: null,
+        lastVertexIdx: -1,
+        prevVertexIdx: -1,
+        count: 0,
+        history: [],
+        showGuides: true,
+        colorByVertex: true,
+        camera: {
+          x: 0,
+          y: 0,
+          zoom: 1,
+          minZoom: 0.4,
+          maxZoom: 250
+        }
+      };
+
+      function getVertexColor(index, total) {
+        if (!sierpinski.colorByVertex) return '#38bdf8';
+        if (total === 3) {
+          return ['#38bdf8', '#10b981', '#f59e0b'][index % 3];
+        }
+        const hue = Math.round((index * 360) / total + 195) % 360;
+        return `hsl(${hue}, 88%, 62%)`;
+      }
+
+      function buildRegularPolygon(sides) {
+        const verts = [];
+        const startAngle = sides === 4 ? -Math.PI / 4 : -Math.PI / 2;
+        for (let i = 0; i < sides; i++) {
+          const angle = startAngle + (i * 2 * Math.PI) / sides;
+          verts.push({
+            x: Math.cos(angle),
+            y: Math.sin(angle),
+            name: String.fromCharCode(65 + i)
+          });
+        }
+        return verts;
+      }
+
+      function applyAutoChaosRule() {
+        const n = sierpinski.sides;
+        if (n === 3) {
+          sierpinski.ratio = 0.5;
+          sierpinski.restriction = 'none';
+        } else if (n === 4) {
+          sierpinski.ratio = 0.5;
+          sierpinski.restriction = 'noRepeat';
+        } else {
+          let denom = 1;
+          const limit = Math.floor(n / 4);
+          for (let k = 1; k <= limit; k++) {
+            denom += 2 * Math.cos((2 * Math.PI * k) / n);
+          }
+          const idealRatio = 1 / (1 + 1 / denom);
+          sierpinski.ratio = Math.round(idealRatio * 100) / 100;
+          sierpinski.restriction = 'none';
+        }
+
+        chaosRatioSlider.value = Math.round(sierpinski.ratio * 100);
+        chaosRatioLabel.textContent = `${Math.round(sierpinski.ratio * 100)}%`;
+        chaosRestrictionSelect.value = sierpinski.restriction;
+      }
+
+      function updateChaosRuleText() {
+        polyRuleTitle.textContent = POLY_NAMES[sierpinski.sides] || `${sierpinski.sides} lados`;
+        ratioRuleText.textContent = `${(sierpinski.ratio * 100).toFixed(0)}%`;
+        restrictionRuleText.textContent = RESTRICTION_LABELS[sierpinski.restriction];
+      }
+
+      function drawSierpinskiPointToBuffer(x, y, vertexIdx) {
+        const bx = BUFFER_HALF + x * BUFFER_UNIT;
+        const by = BUFFER_HALF + y * BUFFER_UNIT;
+        offscreenCtx.fillStyle = getVertexColor(vertexIdx, sierpinski.sides);
+        offscreenCtx.fillRect(bx - 1, by - 1, 2.2, 2.2);
+      }
+
+      function rebuildOffscreenBuffer() {
+        offscreenCtx.clearRect(0, 0, BUFFER_SIZE, BUFFER_SIZE);
+        for (let i = 0; i < sierpinski.history.length; i++) {
+          const pt = sierpinski.history[i];
+          drawSierpinskiPointToBuffer(pt.x, pt.y, pt.v);
+        }
+      }
+
+      function resetSierpinski() {
+        sierpinski.vertices = buildRegularPolygon(sierpinski.sides);
+        sierpinski.current = { x: 0, y: 0 };
+        sierpinski.lastFrom = null;
+        sierpinski.lastVertexIdx = -1;
+        sierpinski.prevVertexIdx = -1;
+        sierpinski.count = 0;
+        sierpinski.history = [];
+        offscreenCtx.clearRect(0, 0, BUFFER_SIZE, BUFFER_SIZE);
+        updateChaosRuleText();
+      }
+
+      function pickNextVertexIndex() {
+        const n = sierpinski.sides;
+        if (sierpinski.lastVertexIdx === -1 || sierpinski.restriction === 'none') {
+          return Math.floor(Math.random() * n);
+        }
+
+        const candidates = [];
+        for (let i = 0; i < n; i++) {
+          if (sierpinski.restriction === 'noRepeat' && i === sierpinski.lastVertexIdx) {
+            continue;
+          }
+          if (sierpinski.restriction === 'noNeighbor') {
+            const diff = Math.abs(i - sierpinski.lastVertexIdx);
+            const circularDist = Math.min(diff, n - diff);
+            if (circularDist === 1) continue;
+          }
+          candidates.push(i);
+        }
+
+        if (candidates.length === 0) return Math.floor(Math.random() * n);
+        return candidates[Math.floor(Math.random() * candidates.length)];
+      }
+
+      function stepSierpinski() {
+        const idx = pickNextVertexIndex();
+        const target = sierpinski.vertices[idx];
+        const r = sierpinski.ratio;
+
+        const from = { x: sierpinski.current.x, y: sierpinski.current.y };
+        const next = {
+          x: from.x + (target.x - from.x) * r,
+          y: from.y + (target.y - from.y) * r
+        };
+
+        sierpinski.lastFrom = from;
+        sierpinski.prevVertexIdx = sierpinski.lastVertexIdx;
+        sierpinski.lastVertexIdx = idx;
+        sierpinski.current = next;
+        sierpinski.count++;
+        measuredSteps++;
+
+        drawSierpinskiPointToBuffer(next.x, next.y, idx);
+
+        if (sierpinski.history.length < MAX_HISTORY_POINTS) {
+          sierpinski.history.push({ x: next.x, y: next.y, v: idx });
+        }
+      }
+
+      function getSierpinskiScale(width, height) {
+        const baseRadius = Math.min(width, height) * 0.36;
+        return baseRadius * sierpinski.camera.zoom;
+      }
+
+      function renderSierpinski(width, height) {
+        const cam = sierpinski.camera;
+        const scale = getSierpinskiScale(width, height);
+        const centerX = width / 2;
+        const centerY = height / 2;
+
+        const worldToScreenX = (wx) => centerX + (wx - cam.x) * scale;
+        const worldToScreenY = (wy) => centerY + (wy - cam.y) * scale;
+
+        // 1. Contorno sutil do polígono
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        sierpinski.vertices.forEach((v, idx) => {
+          const sx = worldToScreenX(v.x);
+          const sy = worldToScreenY(v.y);
+          if (idx === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        });
+        ctx.closePath();
+        ctx.stroke();
+
+        // 2. Nuvem acumulada do buffer offscreen
+        const destX = worldToScreenX(-BUFFER_HALF / BUFFER_UNIT);
+        const destY = worldToScreenY(-BUFFER_HALF / BUFFER_UNIT);
+        const destSize = (BUFFER_SIZE / BUFFER_UNIT) * scale;
+
+        ctx.save();
+        ctx.imageSmoothingEnabled = cam.zoom < 3;
+        ctx.drawImage(offscreenCanvas, destX, destY, destSize, destSize);
+        ctx.restore();
+
+        // 3. Linhas guia didáticas do último salto
+        if (sierpinski.showGuides && sierpinski.lastFrom && sierpinski.lastVertexIdx !== -1) {
+          const target = sierpinski.vertices[sierpinski.lastVertexIdx];
+          const fromSx = worldToScreenX(sierpinski.lastFrom.x);
+          const fromSy = worldToScreenY(sierpinski.lastFrom.y);
+          const curSx = worldToScreenX(sierpinski.current.x);
+          const curSy = worldToScreenY(sierpinski.current.y);
+          const targetSx = worldToScreenX(target.x);
+          const targetSy = worldToScreenY(target.y);
+
+          ctx.save();
+          ctx.setLineDash([5, 5]);
+          ctx.strokeStyle = 'rgba(248, 250, 252, 0.42)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(fromSx, fromSy);
+          ctx.lineTo(targetSx, targetSy);
+          ctx.stroke();
+          ctx.restore();
+
+          // Ponto anterior
+          ctx.fillStyle = 'rgba(248, 250, 252, 0.65)';
+          ctx.beginPath();
+          ctx.arc(fromSx, fromSy, 3, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Ponto atual destacado
+          ctx.fillStyle = '#f43f5e';
+          ctx.beginPath();
+          ctx.arc(curSx, curSy, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.3;
+          ctx.stroke();
+        }
+
+        // 4. Vértices do polígono
+        sierpinski.vertices.forEach((v, idx) => {
+          const sx = worldToScreenX(v.x);
+          const sy = worldToScreenY(v.y);
+          const isSelected = idx === sierpinski.lastVertexIdx;
+          const color = getVertexColor(idx, sierpinski.sides);
+
+          if (isSelected) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.beginPath();
+            ctx.arc(sx, sy, 13, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(sx, sy, isSelected ? 6.5 : 4.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          // Rótulo do vértice (A, B, C...)
+          const labelOffset = 16;
+          const lx = sx + v.x * labelOffset;
+          const ly = sy + v.y * labelOffset;
+          ctx.font = '700 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillStyle = isSelected ? '#ffffff' : '#cbd5e1';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(v.name, lx, ly);
+        });
+      }
+
+      // ========================================================================
+      // MÓDULO 3: JOGO DA VIDA DE CONWAY (GRADE INFINITA B3/S23)
+      // ========================================================================
+      const LIFE_PATTERNS = {
+        glider: [
+          [1, 0], [2, 1], [0, 2], [1, 2], [2, 2]
+        ],
+        lwss: [
+          [1, 0], [4, 0], [0, 1], [0, 2], [4, 2], [0, 3], [1, 3], [2, 3], [3, 3]
+        ],
+        rpentomino: [
+          [1, 0], [2, 0], [0, 1], [1, 1], [1, 2]
+        ],
+        pulsar: (() => {
+          const pts = [];
+          const offsets = [
+            [2, 1], [3, 1], [4, 1],
+            [1, 2], [1, 3], [1, 4],
+            [6, 2], [6, 3], [6, 4],
+            [2, 6], [3, 6], [4, 6]
+          ];
+          for (const [x, y] of offsets) {
+            pts.push([x, y], [-x, y], [x, -y], [-x, -y]);
+          }
+          return pts;
+        })(),
+        gosper: [
+          [24, 0],
+          [22, 1], [24, 1],
+          [12, 2], [13, 2], [20, 2], [21, 2], [34, 2], [35, 2],
+          [11, 3], [15, 3], [20, 3], [21, 3], [34, 3], [35, 3],
+          [0, 4], [1, 4], [10, 4], [16, 4], [20, 4], [21, 4],
+          [0, 5], [1, 5], [10, 5], [14, 5], [16, 5], [17, 5], [22, 5], [24, 5],
+          [10, 6], [16, 6], [24, 6],
+          [11, 7], [15, 7],
+          [12, 8], [13, 8]
+        ]
+      };
+
+      const life = {
+        cells: new Set(),
+        generation: 0,
+        camera: {
+          x: 0.5,
+          y: 0.5,
+          cellSize: 16,
+          minZoom: 2,
+          maxZoom: 80
+        }
+      };
+
+      function loadLifePattern(patternName) {
+        life.cells.clear();
+        life.generation = 0;
+
+        if (patternName === 'random') {
+          for (let x = -22; x <= 22; x++) {
+            for (let y = -16; y <= 16; y++) {
+              if (Math.random() < 0.32) {
+                life.cells.add(packCoord(x, y));
+              }
+            }
+          }
+          life.camera.x = 0.5;
+          life.camera.y = 0.5;
+          return;
+        }
+
+        const coords = LIFE_PATTERNS[patternName] || LIFE_PATTERNS.gosper;
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const [x, y] of coords) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+        const offsetX = Math.round((minX + maxX) / 2);
+        const offsetY = Math.round((minY + maxY) / 2);
+
+        for (const [x, y] of coords) {
+          life.cells.add(packCoord(x - offsetX, y - offsetY));
+        }
+
+        life.camera.x = 0.5;
+        life.camera.y = 0.5;
+        if (patternName === 'gosper') {
+          life.camera.cellSize = 14;
+        }
+      }
+
+      function clearLife() {
+        life.cells.clear();
+        life.generation = 0;
+        life.camera.x = 0.5;
+        life.camera.y = 0.5;
+      }
+
+      function stepLife() {
+        const neighborCounts = new Map();
+
+        for (const key of life.cells) {
+          const comma = key.indexOf(',');
+          const cx = Number(key.slice(0, comma));
+          const cy = Number(key.slice(comma + 1));
+
+          for (let dx = -1; dx <= 1; dx++) {
+            for (let dy = -1; dy <= 1; dy++) {
+              if (dx === 0 && dy === 0) continue;
+              const nKey = packCoord(cx + dx, cy + dy);
+              neighborCounts.set(nKey, (neighborCounts.get(nKey) || 0) + 1);
+            }
+          }
+        }
+
+        const nextCells = new Set();
+        for (const [key, count] of neighborCounts.entries()) {
+          if (count === 3 || (count === 2 && life.cells.has(key))) {
+            nextCells.add(key);
+          }
+        }
+
+        life.cells = nextCells;
+        life.generation++;
+        measuredSteps++;
+      }
+
+      function renderLife(width, height) {
+        const cam = life.camera;
+        const size = cam.cellSize;
+        const centerX = width / 2;
+        const centerY = height / 2;
+
+        const minGx = Math.floor(cam.x - centerX / size) - 1;
+        const maxGx = Math.ceil(cam.x + centerX / size) + 1;
+        const minGy = Math.floor(cam.y - centerY / size) - 1;
+        const maxGy = Math.ceil(cam.y + centerY / size) + 1;
+
+        // 1. Células vivas
+        const pad = size >= 7 ? 1 : 0;
+        ctx.fillStyle = '#c084fc';
+        for (let gx = minGx; gx <= maxGx; gx++) {
+          for (let gy = minGy; gy <= maxGy; gy++) {
+            if (!life.cells.has(packCoord(gx, gy))) continue;
+            const sx = centerX + (gx - cam.x) * size;
+            const sy = centerY + (gy - cam.y) * size;
+            ctx.fillRect(sx + pad, sy + pad, Math.max(1, size - pad * 2), Math.max(1, size - pad * 2));
+          }
+        }
+
+        // 2. Linhas da grade
+        if (size >= 6) {
+          ctx.lineWidth = 1;
+          for (let gx = minGx; gx <= maxGx; gx++) {
+            const sx = Math.round(centerX + (gx - cam.x) * size) + 0.5;
+            ctx.strokeStyle = gx % 10 === 0 ? 'rgba(148, 163, 184, 0.26)' : 'rgba(148, 163, 184, 0.12)';
+            ctx.beginPath();
+            ctx.moveTo(sx, 0);
+            ctx.lineTo(sx, height);
+            ctx.stroke();
+          }
+          for (let gy = minGy; gy <= maxGy; gy++) {
+            const sy = Math.round(centerY + (gy - cam.y) * size) + 0.5;
+            ctx.strokeStyle = gy % 10 === 0 ? 'rgba(148, 163, 184, 0.26)' : 'rgba(148, 163, 184, 0.12)';
+            ctx.beginPath();
+            ctx.moveTo(0, sy);
+            ctx.lineTo(width, sy);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // ========================================================================
+      // MÓDULO 4: AUTÔMATOS ELEMENTARES 1D (STEPHEN WOLFRAM)
+      // ========================================================================
+      const WOLFRAM_RULE_DESCRIPTIONS = {
+        30: 'Regra 30 (Caos & Aleatoriedade)',
+        90: 'Regra 90 (Triângulo de Sierpinski)',
+        110: 'Regra 110 (Complexidade & Turing-Completa)',
+        184: 'Regra 184 (Fluxo de Tráfego / Partículas)',
+        54: 'Regra 54 (Estruturas Interagentes)',
+        73: 'Regra 73 (Padrões Simétricos)',
+        150: 'Regra 150 (Fractal Aditivo)'
+      };
+
+      const wolfram = {
+        rule: 30,
+        seedMode: 'single', // 'single' | 'random'
+        rows: [],
+        activeCount: 0,
+        camera: {
+          x: 0.5,
+          y: 18,
+          cellSize: 10,
+          minZoom: 2,
+          maxZoom: 48
+        }
+      };
+
+      function resetWolfram() {
+        const firstRow = new Set();
+        if (wolfram.seedMode === 'single') {
+          firstRow.add(0);
+        } else {
+          for (let x = -45; x <= 45; x++) {
+            if (Math.random() < 0.5) firstRow.add(x);
+          }
+        }
+        wolfram.rows = [firstRow];
+        wolfram.activeCount = firstRow.size;
+        wolfram.camera.x = 0.5;
+        wolfram.camera.y = 18;
+        if (wolframRuleTitle) {
+          wolframRuleTitle.textContent = WOLFRAM_RULE_DESCRIPTIONS[wolfram.rule] || `Regra ${wolfram.rule}`;
+        }
+      }
+
+      function stepWolfram() {
+        const prevRow = wolfram.rows[wolfram.rows.length - 1];
+        if (!prevRow || prevRow.size === 0) {
+          wolfram.rows.push(new Set());
+          measuredSteps++;
+          return;
+        }
+
+        let minX = Infinity;
+        let maxX = -Infinity;
+        for (const x of prevRow) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+        }
+
+        // Expande o intervalo avaliado para capturar propagação lateral e regras com bit 0 ativo
+        const scanMin = Math.min(minX - 2, -250);
+        const scanMax = Math.max(maxX + 2, 250);
+        const nextRow = new Set();
+        const ruleNum = wolfram.rule;
+
+        for (let x = scanMin; x <= scanMax; x++) {
+          const left = prevRow.has(x - 1) ? 4 : 0;
+          const center = prevRow.has(x) ? 2 : 0;
+          const right = prevRow.has(x + 1) ? 1 : 0;
+          const patternIdx = left | center | right;
+
+          if ((ruleNum >> patternIdx) & 1) {
+            nextRow.add(x);
+          }
+        }
+
+        wolfram.rows.push(nextRow);
+        wolfram.activeCount += nextRow.size;
+        measuredSteps++;
+      }
+
+      function renderWolfram(width, height) {
+        const cam = wolfram.camera;
+        const size = cam.cellSize;
+        const centerX = width / 2;
+        const centerY = height / 2;
+
+        const minGx = Math.floor(cam.x - centerX / size) - 1;
+        const maxGx = Math.ceil(cam.x + centerX / size) + 1;
+        const minGy = Math.max(0, Math.floor(cam.y - centerY / size) - 1);
+        const maxGy = Math.min(wolfram.rows.length - 1, Math.ceil(cam.y + centerY / size) + 1);
+
+        const pad = size >= 6 ? 1 : 0;
+        ctx.fillStyle = '#34d399';
+
+        for (let gy = minGy; gy <= maxGy; gy++) {
+          const row = wolfram.rows[gy];
+          if (!row) continue;
+          const sy = centerY + (gy - cam.y) * size;
+
+          for (const gx of row) {
+            if (gx < minGx || gx > maxGx) continue;
+            const sx = centerX + (gx - cam.x) * size;
+            ctx.fillRect(sx + pad, sy + pad, Math.max(1, size - pad * 2), Math.max(1, size - pad * 2));
+          }
+        }
+
+        // Destaque sutil na linha inicial editável (y = 0)
+        const row0Y = centerY + (0 - cam.y) * size;
+        if (row0Y >= -size && row0Y <= height + size) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(0, row0Y, width, size);
+        }
+
+        // Linhas da grade em zoom próximo
+        if (size >= 7) {
+          ctx.lineWidth = 1;
+          for (let gx = minGx; gx <= maxGx; gx++) {
+            const sx = Math.round(centerX + (gx - cam.x) * size) + 0.5;
+            ctx.strokeStyle = gx === 0 ? 'rgba(56, 189, 248, 0.25)' : 'rgba(148, 163, 184, 0.12)';
+            ctx.beginPath();
+            ctx.moveTo(sx, 0);
+            ctx.lineTo(sx, height);
+            ctx.stroke();
+          }
+          const gridMinY = Math.floor(cam.y - centerY / size) - 1;
+          const gridMaxY = Math.ceil(cam.y + centerY / size) + 1;
+          for (let gy = gridMinY; gy <= gridMaxY; gy++) {
+            const sy = Math.round(centerY + (gy - cam.y) * size) + 0.5;
+            ctx.strokeStyle = gy === 0 ? 'rgba(56, 189, 248, 0.25)' : 'rgba(148, 163, 184, 0.12)';
+            ctx.beginPath();
+            ctx.moveTo(0, sy);
+            ctx.lineTo(width, sy);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // ========================================================================
+      // MÓDULO 5: GRAVIDADE & ÓRBITAS (N-CORPOS / NEWTON)
+      // ========================================================================
+      const PLANET_PALETTE = [
+        '#38bdf8', '#34d399', '#fbbf24', '#f472b6', '#a78bfa', '#fb923c', '#22d3ee'
+      ];
+
+      const gravity = {
+        G: 1.0,
+        dt: 0.012,
+        softeningSq: 18,
+        bodies: [],
+        ticks: 0,
+        preset: 'solar',
+        tool: 'launch', // 'launch' | 'pan'
+        showTrails: true,
+        mergeOnCollide: true,
+        camera: {
+          x: 0,
+          y: 0,
+          zoom: 1,
+          minZoom: 0.15,
+          maxZoom: 8
+        }
+      };
+
+      function createBody(x, y, vx, vy, mass, color, isStar = false) {
+        const radius = isStar
+          ? Math.max(10, Math.min(26, Math.cbrt(mass) * 1.15))
+          : Math.max(3.5, Math.min(14, Math.cbrt(mass) * 1.6));
+        return {
+          x,
+          y,
+          vx,
+          vy,
+          ax: 0,
+          ay: 0,
+          mass,
+          radius,
+          color,
+          isStar,
+          trail: []
+        };
+      }
+
+      function computeGravityAccelerations(bodies) {
+        const n = bodies.length;
+        for (let i = 0; i < n; i++) {
+          bodies[i].ax = 0;
+          bodies[i].ay = 0;
+        }
+        for (let i = 0; i < n; i++) {
+          const bi = bodies[i];
+          for (let j = i + 1; j < n; j++) {
+            const bj = bodies[j];
+            const dx = bj.x - bi.x;
+            const dy = bj.y - bi.y;
+            const distSq = dx * dx + dy * dy + gravity.softeningSq;
+            const invDist = 1 / Math.sqrt(distSq);
+            const invDist3 = invDist * invDist * invDist;
+            const forceFactor = gravity.G * invDist3;
+
+            bi.ax += dx * bj.mass * forceFactor;
+            bi.ay += dy * bj.mass * forceFactor;
+            bj.ax -= dx * bi.mass * forceFactor;
+            bj.ay -= dy * bi.mass * forceFactor;
+          }
+        }
+      }
+
+      function loadGravityPreset(presetName) {
+        gravity.preset = presetName;
+        gravity.bodies = [];
+        gravity.ticks = 0;
+        gravity.camera.x = 0;
+        gravity.camera.y = 0;
+        gravity.camera.zoom = 1;
+
+        if (presetName === 'solar') {
+          const sunMass = 12000;
+          gravity.bodies.push(createBody(0, 0, 0, 0, sunMass, '#fbbf24', true));
+
+          const orbits = [
+            { r: 85, mass: 12, color: '#94a3b8' },
+            { r: 135, mass: 28, color: '#fb923c' },
+            { r: 195, mass: 36, color: '#38bdf8' },
+            { r: 265, mass: 22, color: '#f43f5e' },
+            { r: 350, mass: 95, color: '#c084fc' }
+          ];
+
+          for (const o of orbits) {
+            const angle = Math.random() * Math.PI * 2;
+            const v = Math.sqrt((gravity.G * sunMass) / o.r);
+            const px = Math.cos(angle) * o.r;
+            const py = Math.sin(angle) * o.r;
+            const vx = -Math.sin(angle) * v;
+            const vy = Math.cos(angle) * v;
+            gravity.bodies.push(createBody(px, py, vx, vy, o.mass, o.color, false));
+          }
+        } else if (presetName === 'figure8') {
+          // Solução periódica clássica de Chenciner-Montgomery / Cristopher Moore (Figura-8)
+          const scalePos = 150;
+          const mass = 3600;
+          const scaleVel = Math.sqrt((gravity.G * mass) / scalePos);
+
+          const x1 = 0.97000436 * scalePos;
+          const y1 = -0.24308753 * scalePos;
+          const vx3 = -0.93240737 * scaleVel;
+          const vy3 = -0.86473146 * scaleVel;
+
+          gravity.bodies.push(
+            createBody(-x1, -y1, -vx3 / 2, -vy3 / 2, mass, '#38bdf8', true),
+            createBody(x1, y1, -vx3 / 2, -vy3 / 2, mass, '#f43f5e', true),
+            createBody(0, 0, vx3, vy3, mass, '#34d399', true)
+          );
+          gravity.camera.zoom = 1.1;
+        } else if (presetName === 'binary') {
+          const starMass = 7500;
+          const sep = 95;
+          const vStar = Math.sqrt((gravity.G * starMass) / (4 * sep));
+
+          gravity.bodies.push(
+            createBody(-sep, 0, 0, -vStar, starMass, '#fbbf24', true),
+            createBody(sep, 0, 0, vStar, starMass, '#38bdf8', true)
+          );
+
+          // Planetas circumbinários orbitando o centro de massa do par
+          const outerOrbits = [
+            { r: 260, mass: 24, color: '#34d399' },
+            { r: 340, mass: 32, color: '#f472b6' }
+          ];
+          for (const o of outerOrbits) {
+            const vPlanet = Math.sqrt((gravity.G * (starMass * 2)) / o.r);
+            gravity.bodies.push(createBody(0, -o.r, vPlanet, 0, o.mass, o.color, false));
+          }
+          gravity.camera.zoom = 0.85;
+        } else if (presetName === 'cluster') {
+          const count = 26;
+          for (let i = 0; i < count; i++) {
+            const angle = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+            const dist = 40 + Math.random() * 230;
+            const px = Math.cos(angle) * dist;
+            const py = Math.sin(angle) * dist;
+            const speed = 2.6 + Math.random() * 2.2;
+            const vx = -Math.sin(angle) * speed;
+            const vy = Math.cos(angle) * speed;
+            const mass = 45 + Math.random() * 180;
+            const color = PLANET_PALETTE[i % PLANET_PALETTE.length];
+            gravity.bodies.push(createBody(px, py, vx, vy, mass, color, mass > 190));
+          }
+        }
+
+        computeGravityAccelerations(gravity.bodies);
+      }
+
+      function stepGravity() {
+        const bodies = gravity.bodies;
+        const dt = gravity.dt;
+
+        // Integração Velocity-Verlet (conserva energia orbital muito melhor que Euler)
+        for (let i = 0; i < bodies.length; i++) {
+          const b = bodies[i];
+          b.x += b.vx * dt + 0.5 * b.ax * dt * dt;
+          b.y += b.vy * dt + 0.5 * b.ay * dt * dt;
+        }
+
+        const prevAx = bodies.map(b => b.ax);
+        const prevAy = bodies.map(b => b.ay);
+        computeGravityAccelerations(bodies);
+
+        for (let i = 0; i < bodies.length; i++) {
+          const b = bodies[i];
+          b.vx += 0.5 * (prevAx[i] + b.ax) * dt;
+          b.vy += 0.5 * (prevAy[i] + b.ay) * dt;
+        }
+
+        // Fusão por colisão inelástica (conservando momento linear)
+        if (gravity.mergeOnCollide && bodies.length > 1) {
+          for (let i = 0; i < bodies.length; i++) {
+            for (let j = i + 1; j < bodies.length; j++) {
+              const a = bodies[i];
+              const b = bodies[j];
+              const dist = Math.hypot(b.x - a.x, b.y - a.y);
+              if (dist < (a.radius + b.radius) * 0.82) {
+                const totalMass = a.mass + b.mass;
+                const dominant = a.mass >= b.mass ? a : b;
+                const merged = createBody(
+                  (a.x * a.mass + b.x * b.mass) / totalMass,
+                  (a.y * a.mass + b.y * b.mass) / totalMass,
+                  (a.vx * a.mass + b.vx * b.mass) / totalMass,
+                  (a.vy * a.mass + b.vy * b.mass) / totalMass,
+                  totalMass,
+                  dominant.color,
+                  a.isStar || b.isStar || totalMass >= 2500
+                );
+                merged.trail = dominant.trail;
+                bodies.splice(j, 1);
+                bodies[i] = merged;
+                computeGravityAccelerations(bodies);
+                j--;
+              }
+            }
+          }
+        }
+
+        gravity.ticks++;
+        measuredSteps++;
+
+        // Registra ponto do rastro orbital a cada 3 passos
+        if (gravity.ticks % 3 === 0) {
+          for (let i = 0; i < bodies.length; i++) {
+            const b = bodies[i];
+            b.trail.push({ x: b.x, y: b.y });
+            if (b.trail.length > 130) {
+              b.trail.shift();
+            }
+          }
+        }
+      }
+
+      function renderGravity(width, height) {
+        const cam = gravity.camera;
+        const centerX = width / 2;
+        const centerY = height / 2;
+
+        const worldToScreenX = (wx) => centerX + (wx - cam.x) * cam.zoom;
+        const worldToScreenY = (wy) => centerY + (wy - cam.y) * cam.zoom;
+
+        // 1. Grade espacial sutil de referência
+        const gridStep = 100;
+        const minWx = cam.x - centerX / cam.zoom;
+        const maxWx = cam.x + centerX / cam.zoom;
+        const minWy = cam.y - centerY / cam.zoom;
+        const maxWy = cam.y + centerY / cam.zoom;
+
+        ctx.lineWidth = 1;
+        for (let gx = Math.floor(minWx / gridStep) * gridStep; gx <= maxWx; gx += gridStep) {
+          const sx = Math.round(worldToScreenX(gx)) + 0.5;
+          ctx.strokeStyle = gx === 0 ? 'rgba(56, 189, 248, 0.16)' : 'rgba(148, 163, 184, 0.06)';
+          ctx.beginPath();
+          ctx.moveTo(sx, 0);
+          ctx.lineTo(sx, height);
+          ctx.stroke();
+        }
+        for (let gy = Math.floor(minWy / gridStep) * gridStep; gy <= maxWy; gy += gridStep) {
+          const sy = Math.round(worldToScreenY(gy)) + 0.5;
+          ctx.strokeStyle = gy === 0 ? 'rgba(56, 189, 248, 0.16)' : 'rgba(148, 163, 184, 0.06)';
+          ctx.beginPath();
+          ctx.moveTo(0, sy);
+          ctx.lineTo(width, sy);
+          ctx.stroke();
+        }
+
+        // 2. Rastros orbitais
+        if (gravity.showTrails) {
+          for (const b of gravity.bodies) {
+            if (b.trail.length < 2) continue;
+            ctx.save();
+            ctx.strokeStyle = b.color;
+            ctx.globalAlpha = 0.36;
+            ctx.lineWidth = Math.max(1.2, Math.min(2.6, b.radius * 0.32 * cam.zoom));
+            ctx.beginPath();
+            for (let i = 0; i < b.trail.length; i++) {
+              const sx = worldToScreenX(b.trail[i].x);
+              const sy = worldToScreenY(b.trail[i].y);
+              if (i === 0) ctx.moveTo(sx, sy);
+              else ctx.lineTo(sx, sy);
+            }
+            ctx.lineTo(worldToScreenX(b.x), worldToScreenY(b.y));
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // 3. Corpos celestes (estrelas com halo luminoso e planetas)
+        for (const b of gravity.bodies) {
+          const sx = worldToScreenX(b.x);
+          const sy = worldToScreenY(b.y);
+          const sr = Math.max(2.5, b.radius * cam.zoom);
+
+          if (b.isStar) {
+            const glow = ctx.createRadialGradient(sx, sy, sr * 0.2, sx, sy, sr * 3.2);
+            glow.addColorStop(0, b.color);
+            glow.addColorStop(0.4, 'rgba(251, 191, 36, 0.28)');
+            glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(sx, sy, sr * 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.fillStyle = b.color;
+          ctx.beginPath();
+          ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        // 4. Mira de lançamento estilo estilingue ao arrastar no modo "Lançar Planeta"
+        if (isPointerDown && gravity.tool === 'launch' && lastPinchDist === null) {
+          const dx = dragStartX - dragCurrentX;
+          const dy = dragStartY - dragCurrentY;
+
+          // Novo planeta sendo mirado
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(dragStartX, dragStartY, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          // Vetor de impulso
+          ctx.save();
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(dragStartX, dragStartY);
+          ctx.lineTo(dragStartX + dx, dragStartY + dy);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // ========================================================================
+      // MÓDULO 6: BURACOS NEGROS FAMOSOS & ACELERADOR DE TEMPO CÓSMICO
+      // ========================================================================
+      const BH_SCENARIO_LABELS = {
+        andromeda: 'Fusão Via Láctea (Sgr A* — 4,3 Mi M☉) × Andrômeda (M31* — 140 Mi M☉)',
+        s2star: 'Sagittarius A* (Centro da Via Láctea) & Órbita Relativística da Estrela S2',
+        m87: 'M87* (Messier 87 — 6,5 Bilhões de M☉) & Disco de Acreção Relativístico',
+        cygnus: 'Cygnus X-1 (21 M☉) devorando a supergigante azul HDE 226868'
+      };
+
+      const BH_TIME_SCALE_NOTES = {
+        andromeda: 'Medido em Milhões/Bilhões de anos — galáxias separadas por 2,5 milhões de anos-luz levam ~4,5 bilhões de anos para colidir.',
+        s2star: 'Medido em Anos — a estrela S2 orbita o centro da Via Láctea a 7.650 km/s e completa uma volta a cada 16 anos.',
+        m87: 'Medido em Dias — como M87* é gigantesco (maior que o Sistema Solar), o plasma do disco leva alguns dias para dar uma volta.',
+        cygnus: 'Medido em Horas — por ser um buraco negro estelar compacto (~60 km de raio), o gás gira ao redor dele em poucas horas.'
+      };
+
+      const blackHole = {
+        preset: 'andromeda',
+        holes: [],      // Buracos negros supermassivos / estelares
+        stars: [],      // Estrelas das galáxias / disco de acreção / estrelas-S
+        photons: [],    // Raios de luz (fótons) curvados pelo espaço-tempo
+        cosmicTime: 0,  // Tempo cósmico decorrido na unidade natural do cenário
+        timeUnit: 'Mi anos',
+        dtPerTick: 4.5,
+        merged: false,
+        tool: 'photon',   // 'photon' | 'pan'
+        showLens: true,
+        camera: {
+          x: 0,
+          y: 0,
+          zoom: 1,
+          minZoom: 0.2,
+          maxZoom: 10
+        }
+      };
+
+      function spawnGalaxyDisk(cx, cy, vx, vy, bhMass, starCount, maxRadius, hueBase, clockwise = true) {
+        const sign = clockwise ? 1 : -1;
+        for (let i = 0; i < starCount; i++) {
+          // Distribuição espiral logarítmica para braços galácticos visíveis
+          const frac = (i + 1) / starCount;
+          const r = 24 + Math.pow(frac, 0.72) * maxRadius;
+          const armAngle = (i % 2) * Math.PI + frac * 4.2;
+          const jitter = (Math.random() - 0.5) * 0.45;
+          const angle = armAngle + jitter;
+
+          const px = cx + Math.cos(angle) * r;
+          const py = cy + Math.sin(angle) * r;
+
+          // Velocidade orbital kepleriana suavizada para o potencial galáctico
+          const vOrb = Math.sqrt((1.15 * bhMass) / (r + 18));
+          const svx = vx - Math.sin(angle) * vOrb * sign;
+          const svy = vy + Math.cos(angle) * vOrb * sign;
+
+          const lightness = 64 + Math.round(Math.random() * 22);
+          blackHole.stars.push({
+            x: px,
+            y: py,
+            vx: svx,
+            vy: svy,
+            color: `hsl(${hueBase + (Math.random() * 28 - 14)}, 88%, ${lightness}%)`,
+            size: Math.random() < 0.18 ? 2.1 : 1.35,
+            trail: []
+          });
+        }
+      }
+
+      function loadBlackHolePreset(presetName) {
+        blackHole.preset = presetName;
+        blackHole.holes = [];
+        blackHole.stars = [];
+        blackHole.photons = [];
+        blackHole.cosmicTime = 0;
+        blackHole.merged = false;
+        blackHole.camera.x = 0;
+        blackHole.camera.y = 0;
+        blackHole.camera.zoom = 1;
+
+        if (bhScenarioDesc) {
+          bhScenarioDesc.textContent = BH_SCENARIO_LABELS[presetName] || presetName;
+        }
+        if (bhTimeScaleNote) {
+          bhTimeScaleNote.textContent = BH_TIME_SCALE_NOTES[presetName] || '';
+        }
+
+        if (presetName === 'andromeda') {
+          blackHole.timeUnit = 'Mi anos';
+          blackHole.dtPerTick = 3.2;
+
+          // Via Láctea (Sgr A*) e Andrômeda (M31*) em rota de aproximação tangencial prevista
+          const mwX = -210, mwY = 65, mwVx = 0.62, mwVy = -0.32, mwMass = 2200;
+          const m31X = 210, m31Y = -65, m31Vx = -0.52, m31Vy = 0.28, m31Mass = 3200;
+
+          blackHole.holes.push(
+            { name: 'Sagittarius A* (Via Láctea)', x: mwX, y: mwY, vx: mwVx, vy: mwVy, mass: mwMass, rs: 13, spin: 0 },
+            { name: 'M31* (Andrômeda)', x: m31X, y: m31Y, vx: m31Vx, vy: m31Vy, mass: m31Mass, rs: 17, spin: 0 }
+          );
+
+          spawnGalaxyDisk(mwX, mwY, mwVx, mwVy, mwMass, 170, 145, 200, true);
+          spawnGalaxyDisk(m31X, m31Y, m31Vx, m31Vy, m31Mass, 210, 175, 36, false);
+          blackHole.camera.zoom = 0.85;
+        } else if (presetName === 's2star') {
+          blackHole.timeUnit = 'anos';
+          blackHole.dtPerTick = 0.04;
+
+          const sgrMass = 5400;
+          blackHole.holes.push({
+            name: 'Sagittarius A* (4,3 Mi M☉)',
+            x: 0,
+            y: 0,
+            vx: 0,
+            vy: 0,
+            mass: sgrMass,
+            rs: 22,
+            spin: 0
+          });
+
+          // Estrelas-S em órbitas altamente excêntricas mostrando precessão de Schwarzschild
+          const sStars = [
+            { name: 'Estrela S2', rApo: 210, vApo: 2.35, angle: 0, color: '#38bdf8', size: 3.4 },
+            { name: 'Estrela S62', rApo: 145, vApo: 2.55, angle: 2.1, color: '#f472b6', size: 2.8 },
+            { name: 'Estrela S4714', rApo: 175, vApo: 2.25, angle: 4.2, color: '#34d399', size: 2.8 },
+            { name: 'Estrela S14', rApo: 255, vApo: 2.15, angle: 1.1, color: '#fbbf24', size: 2.6 }
+          ];
+
+          for (const s of sStars) {
+            const px = Math.cos(s.angle) * s.rApo;
+            const py = Math.sin(s.angle) * s.rApo;
+            const vx = -Math.sin(s.angle) * s.vApo;
+            const vy = Math.cos(s.angle) * s.vApo;
+            blackHole.stars.push({
+              name: s.name,
+              x: px,
+              y: py,
+              vx,
+              vy,
+              color: s.color,
+              size: s.size,
+              trail: []
+            });
+          }
+          blackHole.camera.zoom = 1.15;
+        } else if (presetName === 'm87') {
+          blackHole.timeUnit = 'dias';
+          blackHole.dtPerTick = 0.08;
+
+          const m87Mass = 7800;
+          blackHole.holes.push({
+            name: 'M87* (6,5 Bilhões M☉)',
+            x: 0,
+            y: 0,
+            vx: 0,
+            vy: 0,
+            mass: m87Mass,
+            rs: 34,
+            spin: 0
+          });
+
+          // Anel denso do disco de acreção girando próximo à órbita estável interna (ISCO)
+          for (let i = 0; i < 280; i++) {
+            const r = 68 + Math.random() * 195;
+            const angle = Math.random() * Math.PI * 2;
+            const vOrb = Math.sqrt((1.12 * m87Mass) / r);
+            const heatHue = Math.max(12, 48 - ((265 - r) / 195) * 36);
+            blackHole.stars.push({
+              x: Math.cos(angle) * r,
+              y: Math.sin(angle) * r,
+              vx: -Math.sin(angle) * vOrb,
+              vy: Math.cos(angle) * vOrb,
+              color: `hsl(${heatHue}, 95%, 62%)`,
+              size: r < 115 ? 2.1 : 1.4,
+              trail: []
+            });
+          }
+        } else if (presetName === 'cygnus') {
+          blackHole.timeUnit = 'horas';
+          blackHole.dtPerTick = 0.05;
+
+          // Sistema binário Cygnus X-1: Buraco Negro estelar + Supergigante Azul HDE 226868
+          blackHole.holes.push({
+            name: 'Cygnus X-1 (21 M☉)',
+            x: -85,
+            y: 0,
+            vx: 0,
+            vy: -2.55,
+            mass: 4200,
+            rs: 18,
+            spin: 0
+          });
+
+          // Estrela companheira e fluxo de gás transferido (acreção de Roche)
+          blackHole.stars.push({
+            name: 'HDE 226868 (40 M☉)',
+            x: 115,
+            y: 0,
+            vx: 0,
+            vy: 1.95,
+            color: '#60a5fa',
+            size: 11,
+            isCompanion: true,
+            trail: []
+          });
+
+          for (let i = 0; i < 160; i++) {
+            const r = 34 + Math.random() * 75;
+            const angle = Math.random() * Math.PI * 2;
+            const vOrb = Math.sqrt((1.1 * 4200) / r);
+            blackHole.stars.push({
+              x: -85 + Math.cos(angle) * r,
+              y: Math.sin(angle) * r,
+              vx: -Math.sin(angle) * vOrb,
+              vy: -2.55 + Math.cos(angle) * vOrb,
+              color: '#38bdf8',
+              size: 1.5,
+              trail: []
+            });
+          }
+        }
+      }
+
+      function stepBlackHole() {
+        const dt = 0.035;
+        const holes = blackHole.holes;
+        const stars = blackHole.stars;
+        const photons = blackHole.photons;
+
+        // 1. Movimento entre Buracos Negros (com fricção dinâmica galáctica na fusão)
+        if (holes.length > 1) {
+          for (let i = 0; i < holes.length; i++) {
+            for (let j = i + 1; j < holes.length; j++) {
+              const a = holes[i];
+              const b = holes[j];
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const distSq = dx * dx + dy * dy + 400;
+              const dist = Math.sqrt(distSq);
+              const force = (1.15 * a.mass * b.mass) / distSq;
+              const fx = (dx / dist) * force;
+              const fy = (dy / dist) * force;
+
+              // Fricção dinâmica (Chandrasekhar) que faz as galáxias perderem energia orbital e se fundirem
+              const drag = 0.00055;
+              a.vx += (fx / a.mass - a.vx * drag) * dt;
+              a.vy += (fy / a.mass - a.vy * drag) * dt;
+              b.vx += (-fx / b.mass - b.vx * drag) * dt;
+              b.vy += (-fy / b.mass - b.vy * drag) * dt;
+            }
+          }
+
+          for (const h of holes) {
+            h.x += h.vx * dt;
+            h.y += h.vy * dt;
+          }
+
+          // Coalescência (fusão dos horizontes de eventos com emissão de onda gravitacional)
+          const h0 = holes[0];
+          const h1 = holes[1];
+          const sep = Math.hypot(h1.x - h0.x, h1.y - h0.y);
+          if (sep < (h0.rs + h1.rs) * 0.95) {
+            const totalMass = h0.mass + h1.mass;
+            blackHole.holes = [{
+              name: 'Milkomeda* (Supermassivo Fundido)',
+              x: (h0.x * h0.mass + h1.x * h1.mass) / totalMass,
+              y: (h0.y * h0.mass + h1.y * h1.mass) / totalMass,
+              vx: (h0.vx * h0.mass + h1.vx * h1.mass) / totalMass,
+              vy: (h0.vy * h0.mass + h1.vy * h1.mass) / totalMass,
+              mass: totalMass,
+              rs: Math.round(Math.hypot(h0.rs, h1.rs) * 1.15),
+              spin: 0,
+              wavePulse: 1
+            }];
+            blackHole.merged = true;
+          }
+        } else if (holes.length === 1) {
+          holes[0].x += holes[0].vx * dt;
+          holes[0].y += holes[0].vy * dt;
+          if (holes[0].wavePulse && holes[0].wavePulse < 420) {
+            holes[0].wavePulse += 4.5;
+          }
+        }
+
+        for (const h of blackHole.holes) {
+          h.spin = (h.spin + 0.04) % (Math.PI * 2);
+        }
+
+        // 2. Evolução das estrelas sob potencial relativístico (Paczyński–Wiita)
+        for (let i = stars.length - 1; i >= 0; i--) {
+          const s = stars[i];
+          let ax = 0;
+          let ay = 0;
+          let swallowed = false;
+
+          for (const h of blackHole.holes) {
+            const dx = h.x - s.x;
+            const dy = h.y - s.y;
+            const r = Math.hypot(dx, dy);
+
+            if (r <= h.rs * 1.02 && !s.isCompanion) {
+              swallowed = true;
+              break;
+            }
+
+            // Potencial pseudo-newtoniano de Paczyński-Wiita: reproduz a esfera de fótons e precessão relativística
+            const effectiveR = Math.max(h.rs * 1.15, r - h.rs * 0.65);
+            const acc = (1.15 * h.mass) / (effectiveR * effectiveR + 120);
+            ax += (dx / r) * acc;
+            ay += (dy / r) * acc;
+          }
+
+          if (swallowed) {
+            stars.splice(i, 1);
+            continue;
+          }
+
+          s.vx += ax * dt;
+          s.vy += ay * dt;
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+
+          if (s.name && Math.round(blackHole.cosmicTime * 100) % 2 === 0) {
+            s.trail.push({ x: s.x, y: s.y });
+            if (s.trail.length > 160) s.trail.shift();
+          }
+        }
+
+        // 3. Trajetória dos Fótons (geodésicas nulas curvadas pela gravidade extrema)
+        const cSpeed = 14.5;
+        for (let i = photons.length - 1; i >= 0; i--) {
+          const p = photons[i];
+          let captured = false;
+
+          for (const h of blackHole.holes) {
+            const dx = h.x - p.x;
+            const dy = h.y - p.y;
+            const r = Math.hypot(dx, dy);
+
+            if (r <= h.rs) {
+              captured = true;
+              break;
+            }
+
+            // Curvatura geodésica da luz (fator relativístico 3/2 Rs na esfera de fótons)
+            const bend = (2.6 * h.mass) / (r * r * r);
+            p.vx += dx * bend * dt;
+            p.vy += dy * bend * dt;
+          }
+
+          if (captured || p.life <= 0) {
+            photons.splice(i, 1);
+            continue;
+          }
+
+          // Normaliza velocidade da luz constante c
+          const vMag = Math.hypot(p.vx, p.vy) || 1;
+          p.vx = (p.vx / vMag) * cSpeed;
+          p.vy = (p.vy / vMag) * cSpeed;
+
+          p.x += p.vx * dt * 2.2;
+          p.y += p.vy * dt * 2.2;
+          p.life--;
+          p.trail.push({ x: p.x, y: p.y });
+          if (p.trail.length > 90) p.trail.shift();
+        }
+
+        blackHole.cosmicTime += blackHole.dtPerTick;
+        measuredSteps++;
+      }
+
+      function renderBlackHole(width, height) {
+        const cam = blackHole.camera;
+        const centerX = width / 2;
+        const centerY = height / 2;
+
+        const worldToScreenX = (wx) => centerX + (wx - cam.x) * cam.zoom;
+        const worldToScreenY = (wy) => centerY + (wy - cam.y) * cam.zoom;
+
+        // 1. Estrelas das galáxias / disco de acreção
+        for (const s of blackHole.stars) {
+          if (s.trail && s.trail.length > 1) {
+            ctx.save();
+            ctx.strokeStyle = s.color;
+            ctx.globalAlpha = 0.45;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            for (let i = 0; i < s.trail.length; i++) {
+              const tx = worldToScreenX(s.trail[i].x);
+              const ty = worldToScreenY(s.trail[i].y);
+              if (i === 0) ctx.moveTo(tx, ty);
+              else ctx.lineTo(tx, ty);
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          const sx = worldToScreenX(s.x);
+          const sy = worldToScreenY(s.y);
+          if (sx < -20 || sx > width + 20 || sy < -20 || sy > height + 20) continue;
+
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          ctx.arc(sx, sy, Math.max(1.2, s.size * Math.min(1.8, cam.zoom)), 0, Math.PI * 2);
+          ctx.fill();
+
+          if (s.name) {
+            ctx.font = '600 11px sans-serif';
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillText(s.name, sx + 8, sy - 6);
+          }
+        }
+
+        // 2. Fótons (raios de luz curvados)
+        for (const p of blackHole.photons) {
+          if (p.trail.length > 1) {
+            ctx.save();
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 2;
+            ctx.shadowColor = '#facc15';
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            for (let i = 0; i < p.trail.length; i++) {
+              const tx = worldToScreenX(p.trail[i].x);
+              const ty = worldToScreenY(p.trail[i].y);
+              if (i === 0) ctx.moveTo(tx, ty);
+              else ctx.lineTo(tx, ty);
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(worldToScreenX(p.x), worldToScreenY(p.y), 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 3. Buracos Negros (Disco relativístico, Esfera de Fótons e Horizonte de Eventos)
+        for (const h of blackHole.holes) {
+          const sx = worldToScreenX(h.x);
+          const sy = worldToScreenY(h.y);
+          const rsScreen = Math.max(6, h.rs * cam.zoom);
+
+          // Onda gravitacional emitida após fusão
+          if (h.wavePulse && h.wavePulse < 420) {
+            const alpha = Math.max(0, 1 - h.wavePulse / 420) * 0.55;
+            ctx.strokeStyle = `rgba(56, 189, 248, ${alpha})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(sx, sy, h.wavePulse * cam.zoom, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          // Halo brilhante do disco de acreção / anel de Einstein
+          const accretionGlow = ctx.createRadialGradient(sx, sy, rsScreen * 0.9, sx, sy, rsScreen * 2.8);
+          accretionGlow.addColorStop(0, 'rgba(251, 146, 60, 0.85)');
+          accretionGlow.addColorStop(0.35, 'rgba(245, 158, 11, 0.32)');
+          accretionGlow.addColorStop(1, 'rgba(245, 158, 11, 0)');
+          ctx.fillStyle = accretionGlow;
+          ctx.beginPath();
+          ctx.arc(sx, sy, rsScreen * 2.8, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Esfera de Fótons (1,5 * Rs)
+          if (blackHole.showLens) {
+            ctx.save();
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.5)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(sx, sy, rsScreen * 1.5, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Horizonte de Eventos (Singularidade negra absoluta)
+          ctx.fillStyle = '#000000';
+          ctx.beginPath();
+          ctx.arc(sx, sy, rsScreen, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = '#fb923c';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+
+          // Rótulo do Buraco Negro
+          ctx.font = '700 11.5px sans-serif';
+          ctx.fillStyle = '#fed7aa';
+          ctx.textAlign = 'center';
+          ctx.fillText(h.name, sx, sy + rsScreen + 16);
+          ctx.textAlign = 'left';
+        }
+
+        // 4. Mira de disparo de Fóton
+        if (isPointerDown && blackHole.tool === 'photon' && lastPinchDist === null) {
+          const dx = dragStartX - dragCurrentX;
+          const dy = dragStartY - dragCurrentY;
+
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(dragStartX, dragStartY, 5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.save();
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(dragStartX, dragStartY);
+          ctx.lineTo(dragStartX + dx, dragStartY + dy);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // ========================================================================
+      // MÓDULO 7: PILHA DE AREIA ABELIANA (BAK–TANG–WIESENFELD, 1987)
+      // ========================================================================
+      const SAND_COLORS = {
+        1: '#38bdf8', // 1 grão: Azul Ciano
+        2: '#10b981', // 2 grãos: Verde Esmeralda
+        3: '#f59e0b'  // 3 grãos: Âmbar Dourado
+      };
+
+      const sandpile = {
+        grid: new Map(), // "x,y" -> quantidade de grãos (1..3)
+        grainsDropped: 0,
+        topples: 0,
+        showNumbers: false,
+        camera: {
+          x: 0.5,
+          y: 0.5,
+          cellSize: 12,
+          minZoom: 2,
+          maxZoom: 64
+        }
+      };
+
+      function resetSandpile() {
+        sandpile.grid.clear();
+        sandpile.grainsDropped = 0;
+        sandpile.topples = 0;
+        sandpile.camera.x = 0.5;
+        sandpile.camera.y = 0.5;
+      }
+
+      function dropSandGrainAt(gx, gy, count = 1) {
+        const startKey = packCoord(gx, gy);
+        const startVal = (sandpile.grid.get(startKey) || 0) + count;
+        sandpile.grid.set(startKey, startVal);
+        sandpile.grainsDropped += count;
+
+        if (startVal < 4) return;
+
+        // Fila de estabilização (avalanches em cadeia até que todas as casas tenham < 4 grãos)
+        const queue = [[gx, gy]];
+        const inQueue = new Set([startKey]);
+        let head = 0;
+
+        while (head < queue.length) {
+          const [cx, cy] = queue[head++];
+          const key = packCoord(cx, cy);
+          inQueue.delete(key);
+
+          const val = sandpile.grid.get(key) || 0;
+          if (val < 4) continue;
+
+          const spills = Math.floor(val / 4);
+          const rem = val % 4;
+          if (rem === 0) {
+            sandpile.grid.delete(key);
+          } else {
+            sandpile.grid.set(key, rem);
+          }
+
+          sandpile.topples += spills;
+
+          // Distribui 1 grão por avalanche para: Frente (cima), Direita, Atrás (baixo) e Esquerda
+          const neighbors = [
+            [cx, cy - 1],
+            [cx + 1, cy],
+            [cx, cy + 1],
+            [cx - 1, cy]
+          ];
+
+          for (let i = 0; i < 4; i++) {
+            const nx = neighbors[i][0];
+            const ny = neighbors[i][1];
+            const nKey = packCoord(nx, ny);
+            const nextVal = (sandpile.grid.get(nKey) || 0) + spills;
+            sandpile.grid.set(nKey, nextVal);
+
+            if (nextVal >= 4 && !inQueue.has(nKey)) {
+              inQueue.add(nKey);
+              queue.push([nx, ny]);
+            }
+          }
+        }
+      }
+
+      function stepSandpile() {
+        dropSandGrainAt(0, 0, 1);
+        measuredSteps++;
+      }
+
+      function renderSandpile(width, height) {
+        const cam = sandpile.camera;
+        const size = cam.cellSize;
+        const centerX = width / 2;
+        const centerY = height / 2;
+
+        const minGx = Math.floor(cam.x - centerX / size) - 1;
+        const maxGx = Math.ceil(cam.x + centerX / size) + 1;
+        const minGy = Math.floor(cam.y - centerY / size) - 1;
+        const maxGy = Math.ceil(cam.y + centerY / size) + 1;
+
+        const pad = size >= 7 ? 1 : 0;
+
+        // 1. Células com 1, 2 ou 3 grãos
+        for (let gx = minGx; gx <= maxGx; gx++) {
+          for (let gy = minGy; gy <= maxGy; gy++) {
+            const count = sandpile.grid.get(packCoord(gx, gy));
+            if (!count) continue;
+
+            const sx = centerX + (gx - cam.x) * size;
+            const sy = centerY + (gy - cam.y) * size;
+            ctx.fillStyle = SAND_COLORS[count] || '#f43f5e';
+            ctx.fillRect(sx + pad, sy + pad, Math.max(1, size - pad * 2), Math.max(1, size - pad * 2));
+
+            if (sandpile.showNumbers && size >= 14) {
+              ctx.font = `700 ${Math.floor(size * 0.52)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+              ctx.fillStyle = '#090d16';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(String(count), sx + size / 2, sy + size / 2 + 0.5);
+            }
+          }
+        }
+
+        // 2. Linhas da matriz
+        if (size >= 6) {
+          ctx.lineWidth = 1;
+          for (let gx = minGx; gx <= maxGx; gx++) {
+            const sx = Math.round(centerX + (gx - cam.x) * size) + 0.5;
+            ctx.strokeStyle = gx % 10 === 0 ? 'rgba(148, 163, 184, 0.24)' : 'rgba(148, 163, 184, 0.1)';
+            ctx.beginPath();
+            ctx.moveTo(sx, 0);
+            ctx.lineTo(sx, height);
+            ctx.stroke();
+          }
+          for (let gy = minGy; gy <= maxGy; gy++) {
+            const sy = Math.round(centerY + (gy - cam.y) * size) + 0.5;
+            ctx.strokeStyle = gy % 10 === 0 ? 'rgba(148, 163, 184, 0.24)' : 'rgba(148, 163, 184, 0.1)';
+            ctx.beginPath();
+            ctx.moveTo(0, sy);
+            ctx.lineTo(width, sy);
+            ctx.stroke();
+          }
+        }
+
+        // 3. Marcador sutil na célula central (0,0) onde os grãos caem
+        const originSx = centerX + (0 - cam.x) * size;
+        const originSy = centerY + (0 - cam.y) * size;
+        if (originSx >= -size && originSx <= width + size && originSy >= -size && originSy <= height + size) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+          ctx.lineWidth = 1.4;
+          ctx.strokeRect(originSx + 0.5, originSy + 0.5, Math.max(1, size - 1), Math.max(1, size - 1));
+        }
+      }
+
+      // ========================================================================
+      // GERENCIAMENTO UNIFICADO DE UI, ZOOM, VELOCIDADE E LOOP
+      // ========================================================================
+
+      function toggleTheoryDrawer() {
+        isTheoryOpen = !isTheoryOpen;
+        theoryBody.classList.toggle('hidden', !isTheoryOpen);
+        theoryToggleTag.textContent = isTheoryOpen ? '▲ Ocultar' : '▼ Ver Teoria';
+        theoryToggleBtn.setAttribute('aria-expanded', String(isTheoryOpen));
+      }
+
+      theoryToggleBtn.addEventListener('click', toggleTheoryDrawer);
+      theoryToggleBtn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggleTheoryDrawer();
+        }
+      });
+
+      function switchModule(moduleName) {
+        if (activeModule === moduleName) return;
+        setRunning(false);
+        activeModule = moduleName;
+
+        const isLangton = activeModule === 'langton';
+        const isSierpinski = activeModule === 'sierpinski';
+        const isLife = activeModule === 'life';
+        const isWolfram = activeModule === 'wolfram';
+        const isGravity = activeModule === 'gravity';
+        const isBlackHole = activeModule === 'blackhole';
+        const isSandpile = activeModule === 'sandpile';
+
+        tabLangton.classList.toggle('active', isLangton);
+        tabLangton.setAttribute('aria-selected', String(isLangton));
+        tabSierpinski.classList.toggle('active', isSierpinski);
+        tabSierpinski.setAttribute('aria-selected', String(isSierpinski));
+        tabLife.classList.toggle('active', isLife);
+        tabLife.setAttribute('aria-selected', String(isLife));
+        tabWolfram.classList.toggle('active', isWolfram);
+        tabWolfram.setAttribute('aria-selected', String(isWolfram));
+        tabGravity.classList.toggle('active', isGravity);
+        tabGravity.setAttribute('aria-selected', String(isGravity));
+        tabBlackHole.classList.toggle('active', isBlackHole);
+        tabBlackHole.setAttribute('aria-selected', String(isBlackHole));
+        tabSandpile.classList.toggle('active', isSandpile);
+        tabSandpile.setAttribute('aria-selected', String(isSandpile));
+
+        rulesLangton.classList.toggle('hidden', !isLangton);
+        rulesSierpinski.classList.toggle('hidden', !isSierpinski);
+        rulesLife.classList.toggle('hidden', !isLife);
+        rulesWolfram.classList.toggle('hidden', !isWolfram);
+        rulesGravity.classList.toggle('hidden', !isGravity);
+        rulesBlackHole.classList.toggle('hidden', !isBlackHole);
+        rulesSandpile.classList.toggle('hidden', !isSandpile);
+
+        langtonSpecificControls.classList.toggle('hidden', !isLangton);
+        sierpinskiSpecificControls.classList.toggle('hidden', !isSierpinski);
+        lifeSpecificControls.classList.toggle('hidden', !isLife);
+        wolframSpecificControls.classList.toggle('hidden', !isWolfram);
+        gravitySpecificControls.classList.toggle('hidden', !isGravity);
+        blackHoleSpecificControls.classList.toggle('hidden', !isBlackHole);
+        sandpileSpecificControls.classList.toggle('hidden', !isSandpile);
+
+        if (isLangton) {
+          theorySummaryTitle.textContent = '📖 Formiga de Langton (1986)';
+          stat1Label.textContent = 'Passos';
+          stat2Label.textContent = 'Acesos';
+        } else if (isSierpinski) {
+          theorySummaryTitle.textContent = '📖 Fractais & Jogo do Caos (1915 / 1988)';
+          stat1Label.textContent = 'Pontos';
+          stat2Label.textContent = 'Vértice';
+        } else if (isLife) {
+          theorySummaryTitle.textContent = '📖 Jogo da Vida de Conway (1970)';
+          stat1Label.textContent = 'Geração';
+          stat2Label.textContent = 'Vivas';
+        } else if (isWolfram) {
+          theorySummaryTitle.textContent = '📖 Autômatos Elementares de Wolfram (1983)';
+          stat1Label.textContent = 'Linhas';
+          stat2Label.textContent = 'Células';
+        } else if (isGravity) {
+          theorySummaryTitle.textContent = '📖 Gravitação Universal & N-Corpos (1687)';
+          stat1Label.textContent = 'Ciclos';
+          stat2Label.textContent = 'Corpos';
+          if (targetStepsPerSec < 120) {
+            setTargetSpeed(240);
+          }
+        } else if (isBlackHole) {
+          theorySummaryTitle.textContent = '📖 Buracos Negros & Horizonte de Eventos (1916)';
+          stat1Label.textContent = 'Tempo Cósmico';
+          stat2Label.textContent = 'Estrelas';
+          if (targetStepsPerSec < 120) {
+            setTargetSpeed(240);
+          }
+        } else {
+          theorySummaryTitle.textContent = '📖 Pilha de Areia — Bak, Tang & Wiesenfeld (1987)';
+          stat1Label.textContent = 'Grãos';
+          stat2Label.textContent = 'Avalanches';
+        }
+
+        updateZoomLabel();
+        setTargetSpeed(targetStepsPerSec);
+        updateHUD();
+        render();
+      }
+
+      function updateZoomLabel() {
+        if (activeModule === 'langton') {
+          zoomLabelEl.textContent = `${langton.camera.cellSize}px`;
+        } else if (activeModule === 'sierpinski') {
+          const z = sierpinski.camera.zoom;
+          zoomLabelEl.textContent = z >= 10 ? `${Math.round(z)}x` : `${z.toFixed(1)}x`;
+        } else if (activeModule === 'life') {
+          zoomLabelEl.textContent = `${life.camera.cellSize}px`;
+        } else if (activeModule === 'wolfram') {
+          zoomLabelEl.textContent = `${wolfram.camera.cellSize}px`;
+        } else if (activeModule === 'gravity') {
+          zoomLabelEl.textContent = `${gravity.camera.zoom.toFixed(1)}x`;
+        } else if (activeModule === 'blackhole') {
+          zoomLabelEl.textContent = `${blackHole.camera.zoom.toFixed(1)}x`;
+        } else {
+          zoomLabelEl.textContent = `${sandpile.camera.cellSize}px`;
+        }
+      }
+
+      function updateHUD() {
+        if (activeModule === 'langton') {
+          stat1Value.textContent = langton.steps.toLocaleString('pt-BR');
+          stat2Value.textContent = langton.activeCells.size.toLocaleString('pt-BR');
+        } else if (activeModule === 'sierpinski') {
+          stat1Value.textContent = sierpinski.count.toLocaleString('pt-BR');
+          stat2Value.textContent =
+            sierpinski.lastVertexIdx !== -1 && sierpinski.vertices[sierpinski.lastVertexIdx]
+              ? sierpinski.vertices[sierpinski.lastVertexIdx].name
+              : '—';
+        } else if (activeModule === 'life') {
+          stat1Value.textContent = life.generation.toLocaleString('pt-BR');
+          stat2Value.textContent = life.cells.size.toLocaleString('pt-BR');
+        } else if (activeModule === 'wolfram') {
+          stat1Value.textContent = wolfram.rows.length.toLocaleString('pt-BR');
+          stat2Value.textContent = wolfram.activeCount.toLocaleString('pt-BR');
+        } else if (activeModule === 'gravity') {
+          stat1Value.textContent = gravity.ticks.toLocaleString('pt-BR');
+          stat2Value.textContent = gravity.bodies.length.toLocaleString('pt-BR');
+        } else if (activeModule === 'blackhole') {
+          const val = blackHole.cosmicTime;
+          let formatted;
+          if (blackHole.timeUnit === 'Mi anos') {
+            formatted = val >= 1000
+              ? `${(val / 1000).toFixed(2).replace('.', ',')} Bi anos`
+              : `${Math.round(val).toLocaleString('pt-BR')} Mi anos`;
+          } else {
+            formatted = `${val.toFixed(1).replace('.', ',')} ${blackHole.timeUnit}`;
+          }
+          stat1Value.textContent = formatted;
+          stat2Value.textContent = blackHole.stars.length.toLocaleString('pt-BR');
+        } else {
+          stat1Value.textContent = sandpile.grainsDropped.toLocaleString('pt-BR');
+          stat2Value.textContent = sandpile.topples.toLocaleString('pt-BR');
+        }
+
+        actualSpeedCounterEl.textContent = isRunning
+          ? `${displayedActualSpeed.toLocaleString('pt-BR')}/s`
+          : 'Pausado';
+      }
+
+      function setRunning(running) {
+        isRunning = running;
+        playPauseBtn.classList.toggle('btn-primary', !isRunning);
+        playPauseBtn.classList.toggle('btn-warning', isRunning);
+        playPauseIcon.textContent = isRunning ? '⏸' : '▶';
+        playPauseText.textContent = isRunning ? 'Pausar' : 'Iniciar';
+        
+        // Quando a pessoa clicar em iniciar, o painel de teoria recolhe automaticamente
+        if (isRunning && isTheoryOpen) {
+          toggleTheoryDrawer();
+        }
+
+        lastFrameTime = performance.now();
+        stepAccumulator = 0;
+        if (!isRunning) {
+          displayedActualSpeed = 0;
+        }
+        updateHUD();
+      }
+
+      function adjustZoom(factor, focusScreenX, focusScreenY) {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        const fx = focusScreenX ?? width / 2;
+        const fy = focusScreenY ?? height / 2;
+
+        if (activeModule === 'langton' || activeModule === 'life' || activeModule === 'wolfram' || activeModule === 'sandpile') {
+          const cam = activeModule === 'langton'
+            ? langton.camera
+            : activeModule === 'life'
+              ? life.camera
+              : activeModule === 'wolfram'
+                ? wolfram.camera
+                : sandpile.camera;
+          const oldSize = cam.cellSize;
+          const newSize = Math.max(cam.minZoom, Math.min(cam.maxZoom, Math.round(oldSize * factor)));
+          if (newSize === oldSize) return;
+
+          const worldX = cam.x + (fx - width / 2) / oldSize;
+          const worldY = cam.y + (fy - height / 2) / oldSize;
+
+          cam.cellSize = newSize;
+          cam.x = worldX - (fx - width / 2) / newSize;
+          cam.y = worldY - (fy - height / 2) / newSize;
+        } else if (activeModule === 'sierpinski') {
+          const cam = sierpinski.camera;
+          const oldScale = getSierpinskiScale(width, height);
+          const newZoom = Math.max(cam.minZoom, Math.min(cam.maxZoom, cam.zoom * factor));
+          if (Math.abs(newZoom - cam.zoom) < 1e-4) return;
+
+          const worldX = cam.x + (fx - width / 2) / oldScale;
+          const worldY = cam.y + (fy - height / 2) / oldScale;
+
+          cam.zoom = newZoom;
+          const newScale = getSierpinskiScale(width, height);
+          cam.x = worldX - (fx - width / 2) / newScale;
+          cam.y = worldY - (fy - height / 2) / newScale;
+        } else if (activeModule === 'gravity') {
+          const cam = gravity.camera;
+          const newZoom = Math.max(cam.minZoom, Math.min(cam.maxZoom, cam.zoom * factor));
+          if (Math.abs(newZoom - cam.zoom) < 1e-4) return;
+
+          const worldX = cam.x + (fx - width / 2) / cam.zoom;
+          const worldY = cam.y + (fy - height / 2) / cam.zoom;
+
+          cam.zoom = newZoom;
+          cam.x = worldX - (fx - width / 2) / newZoom;
+          cam.y = worldY - (fy - height / 2) / newZoom;
+        } else {
+          const cam = blackHole.camera;
+          const newZoom = Math.max(cam.minZoom, Math.min(cam.maxZoom, cam.zoom * factor));
+          if (Math.abs(newZoom - cam.zoom) < 1e-4) return;
+
+          const worldX = cam.x + (fx - width / 2) / cam.zoom;
+          const worldY = cam.y + (fy - height / 2) / cam.zoom;
+
+          cam.zoom = newZoom;
+          cam.x = worldX - (fx - width / 2) / newZoom;
+          cam.y = worldY - (fy - height / 2) / newZoom;
+        }
+
+        updateZoomLabel();
+        render();
+      }
+
+      function handleCanvasClick(clientX, clientY) {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+
+        if (activeModule === 'langton') {
+          const cam = langton.camera;
+          const gx = Math.floor(cam.x + (clientX - width / 2) / cam.cellSize);
+          const gy = Math.floor(cam.y + (clientY - height / 2) / cam.cellSize);
+
+          if (langton.clickMode === 'ant') {
+            if (langton.ant.x === gx && langton.ant.y === gy) {
+              langton.ant.dir = (langton.ant.dir + 1) % 4;
+            } else {
+              langton.ant.x = gx;
+              langton.ant.y = gy;
+            }
+          } else {
+            const key = packCoord(gx, gy);
+            if (langton.activeCells.has(key)) {
+              langton.activeCells.delete(key);
+            } else {
+              langton.activeCells.add(key);
+            }
+          }
+          updateHUD();
+          render();
+        } else if (activeModule === 'life') {
+          const cam = life.camera;
+          const gx = Math.floor(cam.x + (clientX - width / 2) / cam.cellSize);
+          const gy = Math.floor(cam.y + (clientY - height / 2) / cam.cellSize);
+          const key = packCoord(gx, gy);
+
+          if (life.cells.has(key)) {
+            life.cells.delete(key);
+          } else {
+            life.cells.add(key);
+          }
+          updateHUD();
+          render();
+        } else if (activeModule === 'wolfram') {
+          const cam = wolfram.camera;
+          const gx = Math.floor(cam.x + (clientX - width / 2) / cam.cellSize);
+          const gy = Math.floor(cam.y + (clientY - height / 2) / cam.cellSize);
+
+          // Permite editar a linha inicial (linha 0) para testar condições personalizadas
+          if (gy === 0 && wolfram.rows[0]) {
+            const firstRow = wolfram.rows[0];
+            if (firstRow.has(gx)) {
+              firstRow.delete(gx);
+            } else {
+              firstRow.add(gx);
+            }
+            wolfram.rows = [firstRow];
+            wolfram.activeCount = firstRow.size;
+            updateHUD();
+            render();
+            showToast('Linha inicial (y = 0) atualizada');
+          }
+        } else if (activeModule === 'sierpinski') {
+          const scale = getSierpinskiScale(width, height);
+          const wx = sierpinski.camera.x + (clientX - width / 2) / scale;
+          const wy = sierpinski.camera.y + (clientY - height / 2) / scale;
+          if (Math.hypot(wx, wy) <= 1.25) {
+            sierpinski.current = { x: wx, y: wy };
+            sierpinski.lastFrom = null;
+            sierpinski.lastVertexIdx = -1;
+            drawSierpinskiPointToBuffer(wx, wy, 0);
+            sierpinski.count++;
+            updateHUD();
+            render();
+            showToast('Ponto inicial reposicionado');
+          }
+        } else if (activeModule === 'sandpile') {
+          const cam = sandpile.camera;
+          const gx = Math.floor(cam.x + (clientX - width / 2) / cam.cellSize);
+          const gy = Math.floor(cam.y + (clientY - height / 2) / cam.cellSize);
+          dropSandGrainAt(gx, gy, 1);
+          updateHUD();
+          render();
+        }
+      }
+
+      function render() {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        ctx.clearRect(0, 0, width, height);
+
+        if (activeModule === 'langton') {
+          renderLangton(width, height);
+        } else if (activeModule === 'sierpinski') {
+          renderSierpinski(width, height);
+        } else if (activeModule === 'life') {
+          renderLife(width, height);
+        } else if (activeModule === 'wolfram') {
+          renderWolfram(width, height);
+        } else if (activeModule === 'gravity') {
+          renderGravity(width, height);
+        } else if (activeModule === 'blackhole') {
+          renderBlackHole(width, height);
+        } else {
+          renderSandpile(width, height);
+        }
+      }
+
+      function mainLoop(now) {
+        const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+
+        if (isRunning) {
+          stepAccumulator += dt * targetStepsPerSec;
+          const stepsToRun = Math.floor(stepAccumulator);
+          if (stepsToRun > 0) {
+            stepAccumulator -= stepsToRun;
+            const maxStepsPerFrame = 2500;
+            const actualBatch = Math.min(stepsToRun, maxStepsPerFrame);
+
+            if (activeModule === 'langton') {
+              for (let i = 0; i < actualBatch; i++) stepLangton();
+            } else if (activeModule === 'sierpinski') {
+              for (let i = 0; i < actualBatch; i++) stepSierpinski();
+            } else if (activeModule === 'life') {
+              for (let i = 0; i < actualBatch; i++) stepLife();
+            } else if (activeModule === 'wolfram') {
+              for (let i = 0; i < actualBatch; i++) stepWolfram();
+            } else if (activeModule === 'gravity') {
+              for (let i = 0; i < actualBatch; i++) stepGravity();
+            } else if (activeModule === 'blackhole') {
+              for (let i = 0; i < actualBatch; i++) stepBlackHole();
+            } else {
+              for (let i = 0; i < actualBatch; i++) stepSandpile();
+            }
+          }
+        }
+
+        if (now - speedMeasureTimestamp >= 500) {
+          const elapsedSec = (now - speedMeasureTimestamp) / 1000;
+          displayedActualSpeed = Math.round(measuredSteps / elapsedSec);
+          measuredSteps = 0;
+          speedMeasureTimestamp = now;
+        }
+
+        updateHUD();
+        render();
+        requestAnimationFrame(mainLoop);
+      }
+
+      // Eventos de Abas e Controles Principais
+      tabLangton.addEventListener('click', () => switchModule('langton'));
+      tabSierpinski.addEventListener('click', () => switchModule('sierpinski'));
+      tabLife.addEventListener('click', () => switchModule('life'));
+      tabWolfram.addEventListener('click', () => switchModule('wolfram'));
+      tabGravity.addEventListener('click', () => switchModule('gravity'));
+      tabBlackHole.addEventListener('click', () => switchModule('blackhole'));
+      tabSandpile.addEventListener('click', () => switchModule('sandpile'));
+
+      playPauseBtn.addEventListener('click', () => {
+        setRunning(!isRunning);
+      });
+
+      stepBtn.addEventListener('click', () => {
+        if (isRunning) setRunning(false);
+        if (activeModule === 'langton') stepLangton();
+        else if (activeModule === 'sierpinski') stepSierpinski();
+        else if (activeModule === 'life') stepLife();
+        else if (activeModule === 'wolfram') stepWolfram();
+        else if (activeModule === 'gravity') stepGravity();
+        else if (activeModule === 'blackhole') stepBlackHole();
+        else stepSandpile();
+        updateHUD();
+        render();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        setRunning(false);
+        if (activeModule === 'langton') {
+          resetLangton();
+          showToast('Grade e formiga reiniciadas');
+        } else if (activeModule === 'sierpinski') {
+          resetSierpinski();
+          showToast('Polígono reiniciado');
+        } else if (activeModule === 'life') {
+          clearLife();
+          showToast('Grade limpa — clique para desenhar ou escolha um padrão');
+        } else if (activeModule === 'wolfram') {
+          resetWolfram();
+          showToast(`Autômato reiniciado (${WOLFRAM_RULE_DESCRIPTIONS[wolfram.rule]})`);
+        } else if (activeModule === 'gravity') {
+          loadGravityPreset(gravityPresetSelect.value);
+          showToast('Sistema gravitacional reiniciado');
+        } else if (activeModule === 'blackhole') {
+          loadBlackHolePreset(bhPresetSelect.value);
+          showToast('Linha do tempo cósmica reiniciada');
+        } else {
+          resetSandpile();
+          showToast('Pilha de areia limpa');
+        }
+        updateZoomLabel();
+        updateHUD();
+        render();
+      });
+
+      zoomInBtn.addEventListener('click', () => adjustZoom(1.25));
+      zoomOutBtn.addEventListener('click', () => adjustZoom(0.8));
+
+      centerBtn.addEventListener('click', () => {
+        if (activeModule === 'langton') {
+          langton.camera.x = langton.ant.x + 0.5;
+          langton.camera.y = langton.ant.y + 0.5;
+          showToast('Centralizado na formiga');
+        } else if (activeModule === 'sierpinski') {
+          sierpinski.camera.x = 0;
+          sierpinski.camera.y = 0;
+          sierpinski.camera.zoom = 1;
+          updateZoomLabel();
+          showToast('Enquadramento restaurado');
+        } else if (activeModule === 'life') {
+          life.camera.x = 0.5;
+          life.camera.y = 0.5;
+          showToast('Centralizado na origem (0, 0)');
+        } else if (activeModule === 'wolfram') {
+          wolfram.camera.x = 0.5;
+          wolfram.camera.y = 18;
+          showToast('Centralizado no topo do autômato');
+        } else if (activeModule === 'gravity') {
+          gravity.camera.x = 0;
+          gravity.camera.y = 0;
+          gravity.camera.zoom = 1;
+          updateZoomLabel();
+          showToast('Câmera centralizada no sistema');
+        } else if (activeModule === 'blackhole') {
+          blackHole.camera.x = 0;
+          blackHole.camera.y = 0;
+          blackHole.camera.zoom = 1;
+          updateZoomLabel();
+          showToast('Câmera centralizada no horizonte de eventos');
+        } else {
+          sandpile.camera.x = 0.5;
+          sandpile.camera.y = 0.5;
+          showToast('Centralizado na pilha de areia (0, 0)');
+        }
+        render();
+      });
+
+      function setTargetSpeed(speed) {
+        targetStepsPerSec = Math.max(1, Math.min(5000, Math.round(speed)));
+        const unit = activeModule === 'langton'
+          ? (targetStepsPerSec === 1 ? 'passo/s' : 'passos/s')
+          : activeModule === 'sierpinski'
+            ? (targetStepsPerSec === 1 ? 'ponto/s' : 'pontos/s')
+            : activeModule === 'life'
+              ? (targetStepsPerSec === 1 ? 'geração/s' : 'gerações/s')
+              : activeModule === 'wolfram'
+                ? (targetStepsPerSec === 1 ? 'linha/s' : 'linhas/s')
+                : activeModule === 'gravity'
+                  ? (targetStepsPerSec === 1 ? 'ciclo/s' : 'ciclos/s')
+                  : activeModule === 'blackhole'
+                    ? '× tempo'
+                    : (targetStepsPerSec === 1 ? 'grão/s' : 'grãos/s');
+        targetSpeedLabel.textContent = `${targetStepsPerSec.toLocaleString('pt-BR')} ${unit}`;
+        speedSlider.value = speedToSlider(targetStepsPerSec);
+
+        presetChips.forEach(chip => {
+          chip.classList.toggle('active', Number(chip.dataset.speed) === targetStepsPerSec);
+        });
+      }
+
+      // Controles de Velocidade
+      speedSlider.addEventListener('input', (e) => {
+        setTargetSpeed(sliderToSpeed(Number(e.target.value)));
+      });
+
+      presetChips.forEach(chip => {
+        chip.addEventListener('click', () => {
+          setTargetSpeed(Number(chip.dataset.speed));
+        });
+      });
+
+      // Controles Módulo 1 (Formiga de Langton)
+      modeToggleBtn.addEventListener('click', () => {
+        modeToggleBtn.classList.toggle('active');
+        modeToggleBtn.classList.toggle('ant-mode');
+        const isAntMode = modeToggleBtn.classList.contains('ant-mode');
+        langton.clickMode = isAntMode ? 'ant' : 'toggle';
+        modeIconEl.textContent = isAntMode ? '🐜' : '✎';
+        modeTextEl.textContent = isAntMode ? 'Mover Formiga' : 'Pintar';
+        showToast(isAntMode ? 'Clique na grade para mover ou girar a formiga' : 'Clique na grade para acender ou apagar quadrados');
+      });
+
+      // Controles Módulo 2 (Polígonos do Caos)
+      polySidesSelect.addEventListener('change', (e) => {
+        sierpinski.sides = Number(e.target.value);
+        if (sierpinski.autoRule) {
+          applyAutoChaosRule();
+        }
+        resetSierpinski();
+        updateChaosRuleText();
+        updateHUD();
+        render();
+      });
+
+      chaosRatioSlider.addEventListener('input', (e) => {
+        sierpinski.autoRule = false;
+        autoRuleBtn.classList.remove('active');
+        sierpinski.ratio = Number(e.target.value) / 100;
+        chaosRatioLabel.textContent = `${Math.round(sierpinski.ratio * 100)}%`;
+        updateChaosRuleText();
+      });
+
+      chaosRestrictionSelect.addEventListener('change', (e) => {
+        sierpinski.autoRule = false;
+        autoRuleBtn.classList.remove('active');
+        sierpinski.restriction = e.target.value;
+        updateChaosRuleText();
+      });
+
+      autoRuleBtn.addEventListener('click', () => {
+        sierpinski.autoRule = true;
+        autoRuleBtn.classList.add('active');
+        applyAutoChaosRule();
+        resetSierpinski();
+        updateChaosRuleText();
+        updateHUD();
+        render();
+        showToast('Regra fractal ideal aplicada');
+      });
+
+      toggleGuidesBtn.addEventListener('click', () => {
+        sierpinski.showGuides = !sierpinski.showGuides;
+        toggleGuidesBtn.classList.toggle('active', sierpinski.showGuides);
+        render();
+      });
+
+      toggleColorModeBtn.addEventListener('click', () => {
+        sierpinski.colorByVertex = !sierpinski.colorByVertex;
+        toggleColorModeBtn.classList.toggle('active', sierpinski.colorByVertex);
+        rebuildOffscreenBuffer();
+        showToast(sierpinski.colorByVertex ? 'Cores por vértice' : 'Modo monocromático');
+        render();
+      });
+
+      // Controles Módulo 3 (Jogo da Vida de Conway)
+      lifePresetSelect.addEventListener('change', (e) => {
+        setRunning(false);
+        loadLifePattern(e.target.value);
+        updateZoomLabel();
+        updateHUD();
+        render();
+      });
+
+      lifeLoadPresetBtn.addEventListener('click', () => {
+        setRunning(false);
+        loadLifePattern(lifePresetSelect.value);
+        updateZoomLabel();
+        updateHUD();
+        render();
+        showToast('Padrão carregado no centro');
+      });
+
+      lifeRandomBtn.addEventListener('click', () => {
+        setRunning(false);
+        loadLifePattern('random');
+        updateZoomLabel();
+        updateHUD();
+        render();
+        showToast('Sopa primordial gerada');
+      });
+
+      // Controles Módulo 4 (Autômatos Elementares 1D)
+      wolframRuleSelect.addEventListener('change', (e) => {
+        wolfram.rule = Number(e.target.value);
+        resetWolfram();
+        updateHUD();
+        render();
+        showToast(WOLFRAM_RULE_DESCRIPTIONS[wolfram.rule]);
+      });
+
+      wolframSeedSingleBtn.addEventListener('click', () => {
+        wolfram.seedMode = 'single';
+        wolframSeedSingleBtn.classList.add('active');
+        wolframSeedRandomBtn.classList.remove('active');
+        resetWolfram();
+        updateHUD();
+        render();
+      });
+
+      wolframSeedRandomBtn.addEventListener('click', () => {
+        wolfram.seedMode = 'random';
+        wolframSeedRandomBtn.classList.add('active');
+        wolframSeedSingleBtn.classList.remove('active');
+        resetWolfram();
+        updateHUD();
+        render();
+      });
+
+      // Controles Módulo 5 (Gravidade & Órbitas)
+      gravityPresetSelect.addEventListener('change', (e) => {
+        loadGravityPreset(e.target.value);
+        updateZoomLabel();
+        updateHUD();
+        render();
+      });
+
+      gravityToolBtn.addEventListener('click', () => {
+        const isLaunch = gravity.tool === 'launch';
+        gravity.tool = isLaunch ? 'pan' : 'launch';
+        gravityToolBtn.classList.toggle('active', !isLaunch);
+        gravityToolBtn.textContent = isLaunch ? '✋ Mover Câmera' : '🪐 Lançar Planeta';
+        showToast(isLaunch ? 'Arraste para mover a câmera' : 'Clique, arraste e solte para lançar um planeta');
+      });
+
+      gravityTrailsBtn.addEventListener('click', () => {
+        gravity.showTrails = !gravity.showTrails;
+        gravityTrailsBtn.classList.toggle('active', gravity.showTrails);
+        render();
+      });
+
+      gravityMergeBtn.addEventListener('click', () => {
+        gravity.mergeOnCollide = !gravity.mergeOnCollide;
+        gravityMergeBtn.classList.toggle('active', gravity.mergeOnCollide);
+        showToast(gravity.mergeOnCollide ? 'Fusão por colisão ativada' : 'Colisões desativadas');
+      });
+
+      function launchGravityPlanet(startX, startY, endX, endY) {
+        const cam = gravity.camera;
+        const wx = cam.x + (startX - window.innerWidth / 2) / cam.zoom;
+        const wy = cam.y + (startY - window.innerHeight / 2) / cam.zoom;
+        const vx = ((startX - endX) / cam.zoom) * 0.055;
+        const vy = ((startY - endY) / cam.zoom) * 0.055;
+        const color = PLANET_PALETTE[gravity.bodies.length % PLANET_PALETTE.length];
+        gravity.bodies.push(createBody(wx, wy, vx, vy, 30, color, false));
+        computeGravityAccelerations(gravity.bodies);
+        updateHUD();
+        render();
+      }
+
+      // Controles Módulo 6 (Buracos Negros & Acelerador Cósmico)
+      bhPresetSelect.addEventListener('change', (e) => {
+        loadBlackHolePreset(e.target.value);
+        updateZoomLabel();
+        updateHUD();
+        render();
+      });
+
+      bhToolBtn.addEventListener('click', () => {
+        const isPhoton = blackHole.tool === 'photon';
+        blackHole.tool = isPhoton ? 'pan' : 'photon';
+        bhToolBtn.classList.toggle('active', !isPhoton);
+        bhToolBtn.textContent = isPhoton ? '✋ Mover Câmera' : '✨ Disparar Fóton';
+        showToast(isPhoton ? 'Arraste para mover a câmera' : 'Clique, arraste e solte para disparar um feixe de luz');
+      });
+
+      bhShowLensBtn.addEventListener('click', () => {
+        blackHole.showLens = !blackHole.showLens;
+        bhShowLensBtn.classList.toggle('active', blackHole.showLens);
+        render();
+      });
+
+      // Controles Módulo 7 (Pilha de Areia Abeliana — BTW)
+      sandDrop100Btn.addEventListener('click', () => {
+        dropSandGrainAt(0, 0, 100);
+        updateHUD();
+        render();
+        showToast('+100 grãos despejados no centro');
+      });
+
+      sandDrop1000Btn.addEventListener('click', () => {
+        dropSandGrainAt(0, 0, 1000);
+        updateHUD();
+        render();
+        showToast('+1.000 grãos despejados no centro');
+      });
+
+      sandShowNumbersBtn.addEventListener('click', () => {
+        sandpile.showNumbers = !sandpile.showNumbers;
+        sandShowNumbersBtn.classList.toggle('active', sandpile.showNumbers);
+        render();
+      });
+
+      function launchBlackHolePhoton(startX, startY, endX, endY) {
+        const cam = blackHole.camera;
+        const wx = cam.x + (startX - window.innerWidth / 2) / cam.zoom;
+        const wy = cam.y + (startY - window.innerHeight / 2) / cam.zoom;
+        let dx = startX - endX;
+        let dy = startY - endY;
+        if (Math.hypot(dx, dy) < 4) {
+          dx = 1;
+          dy = 0;
+        }
+        const len = Math.hypot(dx, dy);
+        blackHole.photons.push({
+          x: wx,
+          y: wy,
+          vx: (dx / len) * 14.5,
+          vy: (dy / len) * 14.5,
+          life: 480,
+          trail: [{ x: wx, y: wy }]
+        });
+        render();
+      }
+
+      // Zoom via roda do mouse
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.18 : 0.85;
+        adjustZoom(factor, e.clientX, e.clientY);
+      }, { passive: false });
+
+      // Arrastar (Pan) ou Lançar Planeta / Fóton com Mouse
+      canvas.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        isPointerDown = true;
+        isDragging = false;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        dragCurrentX = e.clientX;
+        dragCurrentY = e.clientY;
+        const cam = activeModule === 'langton'
+          ? langton.camera
+          : activeModule === 'sierpinski'
+            ? sierpinski.camera
+            : activeModule === 'life'
+              ? life.camera
+              : activeModule === 'wolfram'
+                ? wolfram.camera
+                : activeModule === 'gravity'
+                  ? gravity.camera
+                  : activeModule === 'blackhole'
+                    ? blackHole.camera
+                    : sandpile.camera;
+        camStartX = cam.x;
+        camStartY = cam.y;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isPointerDown) return;
+        dragCurrentX = e.clientX;
+        dragCurrentY = e.clientY;
+
+        if ((activeModule === 'gravity' && gravity.tool === 'launch') ||
+            (activeModule === 'blackhole' && blackHole.tool === 'photon')) {
+          render();
+          return;
+        }
+
+        const dx = e.clientX - dragStartX;
+        const dy = e.clientY - dragStartY;
+        if (!isDragging && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) {
+          isDragging = true;
+          container.classList.add('dragging');
+        }
+        if (isDragging) {
+          if (activeModule === 'langton') {
+            langton.camera.x = camStartX - dx / langton.camera.cellSize;
+            langton.camera.y = camStartY - dy / langton.camera.cellSize;
+          } else if (activeModule === 'sierpinski') {
+            const scale = getSierpinskiScale(window.innerWidth, window.innerHeight);
+            sierpinski.camera.x = camStartX - dx / scale;
+            sierpinski.camera.y = camStartY - dy / scale;
+          } else if (activeModule === 'life') {
+            life.camera.x = camStartX - dx / life.camera.cellSize;
+            life.camera.y = camStartY - dy / life.camera.cellSize;
+          } else if (activeModule === 'wolfram') {
+            wolfram.camera.x = camStartX - dx / wolfram.camera.cellSize;
+            wolfram.camera.y = camStartY - dy / wolfram.camera.cellSize;
+          } else if (activeModule === 'gravity') {
+            gravity.camera.x = camStartX - dx / gravity.camera.zoom;
+            gravity.camera.y = camStartY - dy / gravity.camera.zoom;
+          } else if (activeModule === 'blackhole') {
+            blackHole.camera.x = camStartX - dx / blackHole.camera.zoom;
+            blackHole.camera.y = camStartY - dy / blackHole.camera.zoom;
+          } else {
+            sandpile.camera.x = camStartX - dx / sandpile.camera.cellSize;
+            sandpile.camera.y = camStartY - dy / sandpile.camera.cellSize;
+          }
+          render();
+        }
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (!isPointerDown) return;
+        const wasDragging = isDragging;
+        isPointerDown = false;
+        isDragging = false;
+        container.classList.remove('dragging');
+
+        if (activeModule === 'gravity' && gravity.tool === 'launch') {
+          if (e.button === 0) {
+            launchGravityPlanet(dragStartX, dragStartY, e.clientX, e.clientY);
+          }
+          return;
+        }
+
+        if (activeModule === 'blackhole' && blackHole.tool === 'photon') {
+          if (e.button === 0) {
+            launchBlackHolePhoton(dragStartX, dragStartY, e.clientX, e.clientY);
+          }
+          return;
+        }
+
+        if (!wasDragging && e.button === 0 && e.target === canvas) {
+          handleCanvasClick(e.clientX, e.clientY);
+        }
+      });
+
+      // Toque e Pinça (Mobile / Tablet)
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          const t = e.touches[0];
+          isPointerDown = true;
+          isDragging = false;
+          dragStartX = t.clientX;
+          dragStartY = t.clientY;
+          dragCurrentX = t.clientX;
+          dragCurrentY = t.clientY;
+          const cam = activeModule === 'langton'
+            ? langton.camera
+            : activeModule === 'sierpinski'
+              ? sierpinski.camera
+              : activeModule === 'life'
+                ? life.camera
+                : activeModule === 'wolfram'
+                  ? wolfram.camera
+                  : activeModule === 'gravity'
+                    ? gravity.camera
+                    : activeModule === 'blackhole'
+                      ? blackHole.camera
+                      : sandpile.camera;
+          camStartX = cam.x;
+          camStartY = cam.y;
+          lastPinchDist = null;
+        } else if (e.touches.length === 2) {
+          isPointerDown = false;
+          isDragging = true;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          lastPinchDist = Math.hypot(dx, dy);
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (e.touches.length === 1 && isPointerDown) {
+          const t = e.touches[0];
+          dragCurrentX = t.clientX;
+          dragCurrentY = t.clientY;
+
+          if ((activeModule === 'gravity' && gravity.tool === 'launch') ||
+              (activeModule === 'blackhole' && blackHole.tool === 'photon')) {
+            render();
+            return;
+          }
+
+          const dx = t.clientX - dragStartX;
+          const dy = t.clientY - dragStartY;
+          if (!isDragging && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+            isDragging = true;
+          }
+          if (isDragging) {
+            if (activeModule === 'langton') {
+              langton.camera.x = camStartX - dx / langton.camera.cellSize;
+              langton.camera.y = camStartY - dy / langton.camera.cellSize;
+            } else if (activeModule === 'sierpinski') {
+              const scale = getSierpinskiScale(window.innerWidth, window.innerHeight);
+              sierpinski.camera.x = camStartX - dx / scale;
+              sierpinski.camera.y = camStartY - dy / scale;
+            } else if (activeModule === 'life') {
+              life.camera.x = camStartX - dx / life.camera.cellSize;
+              life.camera.y = camStartY - dy / life.camera.cellSize;
+            } else if (activeModule === 'wolfram') {
+              wolfram.camera.x = camStartX - dx / wolfram.camera.cellSize;
+              wolfram.camera.y = camStartY - dy / wolfram.camera.cellSize;
+            } else if (activeModule === 'gravity') {
+              gravity.camera.x = camStartX - dx / gravity.camera.zoom;
+              gravity.camera.y = camStartY - dy / gravity.camera.zoom;
+            } else if (activeModule === 'blackhole') {
+              blackHole.camera.x = camStartX - dx / blackHole.camera.zoom;
+              blackHole.camera.y = camStartY - dy / blackHole.camera.zoom;
+            } else {
+              sandpile.camera.x = camStartX - dx / sandpile.camera.cellSize;
+              sandpile.camera.y = camStartY - dy / sandpile.camera.cellSize;
+            }
+            render();
+          }
+        } else if (e.touches.length === 2 && lastPinchDist !== null) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+          const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+          if (lastPinchDist > 0) {
+            adjustZoom(dist / lastPinchDist, midX, midY);
+          }
+          lastPinchDist = dist;
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchend', (e) => {
+        if (e.touches.length === 0) {
+          if (isPointerDown && activeModule === 'gravity' && gravity.tool === 'launch' && lastPinchDist === null) {
+            launchGravityPlanet(dragStartX, dragStartY, dragCurrentX, dragCurrentY);
+            isPointerDown = false;
+            isDragging = false;
+            return;
+          }
+
+          if (isPointerDown && activeModule === 'blackhole' && blackHole.tool === 'photon' && lastPinchDist === null) {
+            launchBlackHolePhoton(dragStartX, dragStartY, dragCurrentX, dragCurrentY);
+            isPointerDown = false;
+            isDragging = false;
+            return;
+          }
+
+          if (isPointerDown && !isDragging && e.changedTouches.length > 0) {
+            const t = e.changedTouches[0];
+            handleCanvasClick(t.clientX, t.clientY);
+          }
+          isPointerDown = false;
+          isDragging = false;
+          lastPinchDist = null;
+        }
+      });
+
+      // Atalhos de Teclado
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          setRunning(!isRunning);
+        } else if (e.key === 'ArrowRight' && !isRunning) {
+          if (activeModule === 'langton') stepLangton();
+          else if (activeModule === 'sierpinski') stepSierpinski();
+          else if (activeModule === 'life') stepLife();
+          else if (activeModule === 'wolfram') stepWolfram();
+          else if (activeModule === 'gravity') stepGravity();
+          else if (activeModule === 'blackhole') stepBlackHole();
+          else stepSandpile();
+          updateHUD();
+          render();
+        } else if (e.key === '+' || e.key === '=') {
+          adjustZoom(1.25);
+        } else if (e.key === '-') {
+          adjustZoom(0.8);
+        } else if (e.key.toLowerCase() === 'r') {
+          resetBtn.click();
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      // ========================================================================
+      // MÓDULO DE APOIO PIX OFFLINE (EMV BR CODE + GERADOR QR CODE PURO)
+      // ========================================================================
+      const PIX_KEY_RAW = '53436644000193';
+      const PIX_KEY_FORMATTED = '53.436.644/0001-93';
+
+      function formatEmvField(id, value) {
+        const len = String(value.length).padStart(2, '0');
+        return `${id}${len}${value}`;
+      }
+
+      function computeCrc16Ccitt(payload) {
+        let crc = 0xFFFF;
+        for (let i = 0; i < payload.length; i++) {
+          crc ^= payload.charCodeAt(i) << 8;
+          for (let bit = 0; bit < 8; bit++) {
+            if ((crc & 0x8000) !== 0) {
+              crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
+            } else {
+              crc = (crc << 1) & 0xFFFF;
+            }
+          }
+        }
+        return crc.toString(16).toUpperCase().padStart(4, '0');
+      }
+
+      function buildValidPixPayload() {
+        // Padrão EMV QRCPS-MPM (Banco Central do Brasil) sem valor fixo (valor aberto)
+        const gui = formatEmvField('00', 'br.gov.bcb.pix');
+        const key = formatEmvField('01', PIX_KEY_RAW);
+        const merchantAccount = formatEmvField('26', gui + key);
+        const additionalData = formatEmvField('62', formatEmvField('05', '***'));
+
+        const withoutCrc =
+          formatEmvField('00', '01') +
+          merchantAccount +
+          formatEmvField('52', '0000') +
+          formatEmvField('53', '986') +
+          formatEmvField('58', 'BR') +
+          formatEmvField('59', 'MARCO COSTA') +
+          formatEmvField('60', 'BRASIL') +
+          additionalData +
+          '6304';
+
+        return withoutCrc + computeCrc16Ccitt(withoutCrc);
+      }
+
+      // Gerador de Matriz QR Code Byte-Mode (Versões 1 a 10, Correção L) 100% Offline
+      function createQrMatrix(text) {
+        const bytes = new TextEncoder().encode(text);
+        const len = bytes.length;
+
+        // Capacidades em bytes para nível L (versões 1 a 10)
+        const capacities = [0, 17, 32, 53, 78, 106, 134, 154, 192, 230, 271];
+        const totalCodewords = [0, 19, 34, 55, 80, 108, 136, 156, 194, 232, 274];
+        const ecCodewordsPerBlock = [0, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18];
+        const numBlocks = [0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4];
+
+        let version = 1;
+        while (version <= 10 && len > capacities[version]) {
+          version++;
+        }
+        if (version > 10) version = 10;
+
+        const size = version * 4 + 17;
+        const matrix = Array.from({ length: size }, () => Array(size).fill(null));
+        const reserved = Array.from({ length: size }, () => Array(size).fill(false));
+
+        function placeFinder(r, c) {
+          for (let dr = -1; dr <= 7; dr++) {
+            for (let dc = -1; dc <= 7; dc++) {
+              const rr = r + dr;
+              const cc = c + dc;
+              if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+              const isDark =
+                (dr >= 0 && dr <= 6 && (dc === 0 || dc === 6)) ||
+                (dc >= 0 && dc <= 6 && (dr === 0 || dr === 6)) ||
+                (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4);
+              matrix[rr][cc] = isDark ? 1 : 0;
+              reserved[rr][cc] = true;
+            }
+          }
+        }
+
+        placeFinder(0, 0);
+        placeFinder(0, size - 7);
+        placeFinder(size - 7, 0);
+
+        // Padrões de alinhamento (versões >= 2)
+        const alignCoords = {
+          2: [6, 18],
+          3: [6, 22],
+          4: [6, 26],
+          5: [6, 30],
+          6: [6, 34],
+          7: [6, 22, 38],
+          8: [6, 24, 42],
+          9: [6, 26, 46],
+          10: [6, 28, 50]
+        };
+        if (alignCoords[version]) {
+          const pts = alignCoords[version];
+          for (const r of pts) {
+            for (const c of pts) {
+              if (reserved[r][c]) continue;
+              for (let dr = -2; dr <= 2; dr++) {
+                for (let dc = -2; dc <= 2; dc++) {
+                  const isDark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+                  matrix[r + dr][c + dc] = isDark ? 1 : 0;
+                  reserved[r + dr][c + dc] = true;
+                }
+              }
+            }
+          }
+        }
+
+        // Timing patterns
+        for (let i = 8; i < size - 8; i++) {
+          if (!reserved[6][i]) {
+            matrix[6][i] = i % 2 === 0 ? 1 : 0;
+            reserved[6][i] = true;
+          }
+          if (!reserved[i][6]) {
+            matrix[i][6] = i % 2 === 0 ? 1 : 0;
+            reserved[i][6] = true;
+          }
+        }
+
+        // Reserva áreas de formato e versão
+        for (let i = 0; i < 9; i++) {
+          if (i !== 6) {
+            reserved[8][i] = true;
+            reserved[i][8] = true;
+          }
+        }
+        for (let i = 0; i < 8; i++) {
+          reserved[8][size - 1 - i] = true;
+          reserved[size - 1 - i][8] = true;
+        }
+        matrix[size - 8][8] = 1;
+        reserved[size - 8][8] = true;
+
+        if (version >= 7) {
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 3; c++) {
+              reserved[r][size - 11 + c] = true;
+              reserved[size - 11 + c][r] = true;
+            }
+          }
+        }
+
+        // Codificação dos bits (Modo Byte 0100)
+        const bitStream = [];
+        const pushBits = (val, count) => {
+          for (let i = count - 1; i >= 0; i--) {
+            bitStream.push((val >> i) & 1);
+          }
+        };
+
+        pushBits(0b0100, 4);
+        pushBits(len, version >= 10 ? 16 : 8);
+        for (let i = 0; i < len; i++) {
+          pushBits(bytes[i], 8);
+        }
+
+        const totalDataBits = totalCodewords[version] * 8;
+        pushBits(0, Math.min(4, totalDataBits - bitStream.length));
+        while (bitStream.length % 8 !== 0) bitStream.push(0);
+
+        const padBytes = [0xEC, 0x11];
+        let padIdx = 0;
+        while (bitStream.length < totalDataBits) {
+          pushBits(padBytes[padIdx % 2], 8);
+          padIdx++;
+        }
+
+        const dataBytes = [];
+        for (let i = 0; i < bitStream.length; i += 8) {
+          let b = 0;
+          for (let j = 0; j < 8; j++) b = (b << 1) | bitStream[i + j];
+          dataBytes.push(b);
+        }
+
+        // Aritmética GF(256) para Reed-Solomon
+        const gfExp = new Uint8Array(512);
+        const gfLog = new Uint8Array(256);
+        let x = 1;
+        for (let i = 0; i < 255; i++) {
+          gfExp[i] = x;
+          gfLog[x] = i;
+          x <<= 1;
+          if (x & 0x100) x ^= 0x11d;
+        }
+        for (let i = 255; i < 512; i++) gfExp[i] = gfExp[i - 255];
+
+        const gfMul = (a, b) => (a === 0 || b === 0 ? 0 : gfExp[gfLog[a] + gfLog[b]]);
+
+        function getGeneratorPoly(degree) {
+          let poly = [1];
+          for (let i = 0; i < degree; i++) {
+            const next = new Array(poly.length + 1).fill(0);
+            const root = gfExp[i];
+            for (let j = 0; j < poly.length; j++) {
+              next[j] ^= poly[j];
+              next[j + 1] ^= gfMul(poly[j], root);
+            }
+            poly = next;
+          }
+          return poly;
+        }
+
+        function computeEcBytes(block, ecCount) {
+          const gen = getGeneratorPoly(ecCount);
+          const msg = block.concat(new Array(ecCount).fill(0));
+          for (let i = 0; i < block.length; i++) {
+            const coef = msg[i];
+            if (coef !== 0) {
+              for (let j = 0; j < gen.length; j++) {
+                msg[i + j] ^= gfMul(gen[j], coef);
+              }
+            }
+          }
+          return msg.slice(block.length);
+        }
+
+        // Interleaving de blocos
+        const blocksCount = numBlocks[version];
+        const ecPerBlock = ecCodewordsPerBlock[version];
+        const baseBlockLen = Math.floor(dataBytes.length / blocksCount);
+        const extraBlocks = dataBytes.length % blocksCount;
+
+        const dataBlocks = [];
+        const ecBlocks = [];
+        let offset = 0;
+        for (let b = 0; b < blocksCount; b++) {
+          const bLen = baseBlockLen + (b >= blocksCount - extraBlocks ? 1 : 0);
+          const slice = dataBytes.slice(offset, offset + bLen);
+          offset += bLen;
+          dataBlocks.push(slice);
+          ecBlocks.push(computeEcBytes(slice, ecPerBlock));
+        }
+
+        const finalCodewords = [];
+        const maxDataLen = baseBlockLen + (extraBlocks > 0 ? 1 : 0);
+        for (let i = 0; i < maxDataLen; i++) {
+          for (let b = 0; b < blocksCount; b++) {
+            if (i < dataBlocks[b].length) finalCodewords.push(dataBlocks[b][i]);
+          }
+        }
+        for (let i = 0; i < ecPerBlock; i++) {
+          for (let b = 0; b < blocksCount; b++) {
+            finalCodewords.push(ecBlocks[b][i]);
+          }
+        }
+
+        const finalBits = [];
+        for (const cw of finalCodewords) {
+          for (let i = 7; i >= 0; i--) finalBits.push((cw >> i) & 1);
+        }
+
+        // Preenchimento em zigue-zague com Máscara 0 ((r + c) % 2 === 0)
+        let bitIdx = 0;
+        let upward = true;
+        for (let col = size - 1; col >= 1; col -= 2) {
+          if (col === 6) col--;
+          for (let step = 0; step < size; step++) {
+            const row = upward ? size - 1 - step : step;
+            for (let dc = 0; dc < 2; dc++) {
+              const c = col - dc;
+              if (!reserved[row][c]) {
+                const rawBit = bitIdx < finalBits.length ? finalBits[bitIdx++] : 0;
+                const masked = (row + c) % 2 === 0 ? rawBit ^ 1 : rawBit;
+                matrix[row][c] = masked;
+              }
+            }
+          }
+          upward = !upward;
+        }
+
+        // Bits de formato para Nível L + Máscara 0 (0x77C4)
+        const formatBits = 0x77C4;
+        for (let i = 0; i <= 5; i++) {
+          const bit = (formatBits >> (14 - i)) & 1;
+          matrix[8][i] = bit;
+          matrix[size - 1 - i][8] = bit;
+        }
+        matrix[8][7] = (formatBits >> 8) & 1;
+        matrix[size - 7][8] = (formatBits >> 8) & 1;
+        matrix[8][8] = (formatBits >> 7) & 1;
+        matrix[8][size - 8] = (formatBits >> 7) & 1;
+        matrix[7][8] = (formatBits >> 6) & 1;
+        matrix[8][size - 7] = (formatBits >> 6) & 1;
+        for (let i = 0; i < 6; i++) {
+          const bit = (formatBits >> (5 - i)) & 1;
+          matrix[5 - i][8] = bit;
+          matrix[8][size - 6 + i] = bit;
+        }
+
+        // Informação de versão para versões >= 7
+        if (version >= 7) {
+          const versionInfos = {
+            7: 0x07C94,
+            8: 0x085BC,
+            9: 0x09A99,
+            10: 0x0A4D3
+          };
+          const vBits = versionInfos[version];
+          for (let i = 0; i < 18; i++) {
+            const bit = (vBits >> i) & 1;
+            const r = Math.floor(i / 3);
+            const c = size - 11 + (i % 3);
+            matrix[r][c] = bit;
+            matrix[c][r] = bit;
+          }
+        }
+
+        return matrix;
+      }
+
+      function renderPixQrToCanvas() {
+        const qrCanvas = document.getElementById('pixQrCanvas');
+        if (!qrCanvas) return;
+        const payload = buildValidPixPayload();
+        const matrix = createQrMatrix(payload);
+        const count = matrix.length;
+        const quietZone = 2;
+        const totalModules = count + quietZone * 2;
+        const pxSize = 176;
+
+        qrCanvas.width = pxSize;
+        qrCanvas.height = pxSize;
+        const qctx = qrCanvas.getContext('2d');
+        qctx.fillStyle = '#ffffff';
+        qctx.fillRect(0, 0, pxSize, pxSize);
+
+        const cell = pxSize / totalModules;
+        qctx.fillStyle = '#090d16';
+        for (let r = 0; r < count; r++) {
+          for (let c = 0; c < count; c++) {
+            if (matrix[r][c] === 1) {
+              qctx.fillRect(
+                Math.floor((c + quietZone) * cell),
+                Math.floor((r + quietZone) * cell),
+                Math.ceil(cell),
+                Math.ceil(cell)
+              );
+            }
+          }
+        }
+      }
+
+      function copyTextOffline(text, successMsg) {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = text;
+        tempInput.style.position = 'fixed';
+        tempInput.style.opacity = '0';
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg);
+        } catch (err) {
+          showToast('Não foi possível copiar automaticamente');
+        }
+        document.body.removeChild(tempInput);
+      }
+
+      const openCoffeeBtn = document.getElementById('openCoffeeBtn');
+      const coffeeModalBackdrop = document.getElementById('coffeeModalBackdrop');
+      const coffeeModalCloseBtn = document.getElementById('coffeeModalCloseBtn');
+      const copyPixKeyBtn = document.getElementById('copyPixKeyBtn');
+      const copyPixPayloadBtn = document.getElementById('copyPixPayloadBtn');
+      const coffeeNudge = document.getElementById('coffeeNudge');
+      const coffeeNudgeOpen = document.getElementById('coffeeNudgeOpen');
+      const coffeeNudgeClose = document.getElementById('coffeeNudgeClose');
+
+      function openCoffeeModal() {
+        coffeeNudge.classList.add('hidden');
+        try {
+          sessionStorage.setItem('marco_coffee_nudge_seen', '1');
+        } catch (_) {}
+        renderPixQrToCanvas();
+        coffeeModalBackdrop.classList.remove('hidden');
+      }
+
+      function closeCoffeeModal() {
+        coffeeModalBackdrop.classList.add('hidden');
+      }
+
+      openCoffeeBtn.addEventListener('click', openCoffeeModal);
+      coffeeModalCloseBtn.addEventListener('click', closeCoffeeModal);
+      coffeeModalBackdrop.addEventListener('click', (e) => {
+        if (e.target === coffeeModalBackdrop) closeCoffeeModal();
+      });
+
+      copyPixKeyBtn.addEventListener('click', () => {
+        copyTextOffline(PIX_KEY_FORMATTED, 'Chave PIX (CNPJ) copiada!');
+      });
+
+      copyPixPayloadBtn.addEventListener('click', () => {
+        copyTextOffline(buildValidPixPayload(), 'Código PIX Copia e Cola copiado!');
+      });
+
+      coffeeNudgeOpen.addEventListener('click', openCoffeeModal);
+      coffeeNudgeClose.addEventListener('click', () => {
+        coffeeNudge.classList.add('hidden');
+        try {
+          sessionStorage.setItem('marco_coffee_nudge_seen', '1');
+        } catch (_) {}
+      });
+
+      // Convite discreto e não intrusivo após ~2m30s de exploração ativa
+      let activePlaySeconds = 0;
+      setInterval(() => {
+        if (document.hidden || !coffeeModalBackdrop.classList.contains('hidden')) return;
+        activePlaySeconds++;
+        if (activePlaySeconds === 150) {
+          let alreadySeen = false;
+          try {
+            alreadySeen = sessionStorage.getItem('marco_coffee_nudge_seen') === '1';
+          } catch (_) {}
+          if (!alreadySeen) {
+            coffeeNudge.classList.remove('hidden');
+          }
+        }
+      }, 1000);
+
+      // --- Inicialização ---
+      theorySummaryTitle.textContent = '📖 Formiga de Langton (1986)';
+      resetLangton();
+      resetSierpinski();
+      loadLifePattern('gosper');
+      resetWolfram();
+      loadGravityPreset('solar');
+      loadBlackHolePreset('andromeda');
+      resetSandpile();
+      setTargetSpeed(10);
+      updateZoomLabel();
+      resizeCanvas();
+      requestAnimationFrame(mainLoop);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initSimulationApp);
+    } else {
+      initSimulationApp();
+    }
+  </script>
+</body>
+</html>

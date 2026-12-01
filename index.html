@@ -795,8 +795,8 @@
         <button id="tabGravity" class="tab-btn" role="tab" aria-selected="false">🪐 Gravidade & Órbitas</button>
         <button id="tabBlackHole" class="tab-btn" role="tab" aria-selected="false">🕳️ Buracos Negros</button>
         <button id="tabSandpile" class="tab-btn" role="tab" aria-selected="false">⏳ Pilha de Areia</button>
-        <button id="tabIsing" class="tab-btn" role="tab" aria-selected="false">🌡️ Magnetismo</button>
-        <button id="tabTuring" class="tab-btn" role="tab" aria-selected="false">🧪 Padrões de Turing</button>
+        <button id="tabWaves" class="tab-btn" role="tab" aria-selected="false">🌊 Ondas na Água</button>
+        <button id="tabOrbit" class="tab-btn" role="tab" aria-selected="false">🚀 Lançamento Orbital</button>
       </nav>
 
       <!-- Caixa Retrátil de Teoria e Regras -->
@@ -874,18 +874,16 @@
             </div>
           </div>
 
-          <div id="rulesIsing" class="hidden">
-            <p>• <strong>Como ler as cores:</strong> cada quadrado é um miniímã. <span style="color:#fb7185;font-weight:700;">Vermelho ↑</span> significa “aponta para cima”; <span style="color:#38bdf8;font-weight:700;">azul ↓</span> significa “aponta para baixo”. As cores são apenas uma forma de enxergar duas direções possíveis.</p>
-            <p>• <strong>Por que eles formam manchas?</strong> Cada miniímã tenta acompanhar os quatro vizinhos ao seu redor. Muitos quadrados da mesma cor juntos formam um <strong>domínio magnético</strong> - uma pequena região organizada, como em um ímã real.</p>
-            <p>• <strong>Experimente:</strong> diminua a <strong>temperatura</strong> para reduzir a bagunça e aumentar os domínios; aumente-a para embaralhar as direções. Perto de <strong>2,3</strong>, organização e desordem disputam espaço: é a transição de fase.</p>
-            <p>• <strong>Botão Campo:</strong> <strong>+</strong> favorece vermelho ↑; <strong>−</strong> favorece azul ↓; <strong>0</strong> deixa os dois lados em igualdade.</p>
-            <div class="theory-credit"><strong>Base científica:</strong> Modelo de Ising, introduzido por Ernst Ising (1925), uma das ferramentas centrais da mecânica estatística para estudar ferromagnetismo e transições de fase.</div>
+          <div id="rulesWaves" class="hidden">
+            <p>• <strong>Faça acontecer:</strong> clique na água para soltar uma pedra. Clique e arraste para criar uma perturbação maior. Cada toque envia ondas em todas as direções.</p>
+            <p>• <strong>Experimente:</strong> jogue duas pedras e veja os anéis se somarem ou se cancelarem. Troque o planeta para comparar como a gravidade altera a propagação.</p>
+            <div class="theory-credit"><strong>Base científica:</strong> ondas de superfície são restauradas pela gravidade. Nesta visualização, uma versão discreta da equação de ondas mostra como uma perturbação viaja pela água.</div>
           </div>
 
-          <div id="rulesTuring" class="hidden">
-            <p>• <strong>Dois reagentes:</strong> uma substância ativa outra e ambas se espalham a velocidades diferentes. Uma pequena perturbação basta para quebrar a uniformidade.</p>
-            <p>• <strong>Descoberta:</strong> ajuste a predefinição e observe manchas, listras e labirintos surgirem sem desenho prévio.</p>
-            <div class="theory-credit"><strong>Base científica:</strong> padrões de reação-difusão descritos por Alan Turing (1952) como mecanismo para morfogênese - a formação de padrões em organismos vivos.</div>
+          <div id="rulesOrbit" class="hidden">
+            <p>• <strong>Faça acontecer:</strong> clique e arraste a partir de qualquer ponto para lançar a cápsula. A seta mostra sua velocidade inicial; solte para disparar.</p>
+            <p>• <strong>Desafio:</strong> velocidade baixa faz a cápsula cair. Na medida certa, ela contorna o planeta. Velocidade demais pode permitir que ela escape.</p>
+            <div class="theory-credit"><strong>Base científica:</strong> a trajetória é calculada com a gravitação de Newton: a atração aumenta com a massa do planeta e diminui com a distância ao quadrado.</div>
           </div>
         </div>
       </div>
@@ -1040,17 +1038,18 @@
         <button id="sandDrop1000Btn" class="btn active" title="Soltar 1.000 grãos instantaneamente para revelar padrões fractais">+1.000 Grãos</button>
         <button id="sandShowNumbersBtn" class="btn" title="Mostrar quantidade de grãos (1, 2, 3) dentro de cada casa">Números</button>
       </div>
-      <div id="isingSpecificControls" class="control-group hidden">
-        <label class="select-label">Temperatura <input id="isingTempSlider" type="range" min="0.2" max="4.5" value="2.2" step="0.1" /></label>
-        <span id="isingTempLabel" class="value-readout">2,2</span>
-        <button id="isingFieldBtn" class="btn" title="Inverter o campo magnético externo">Campo: 0</button>
-        <button id="isingRandomBtn" class="btn">🎲 Embaralhar</button>
-      </div>
-      <div id="turingSpecificControls" class="control-group hidden">
-        <select id="turingPresetSelect" class="select-control" aria-label="Predefinição de padrão de Turing">
-          <option value="spots">Manchas</option><option value="maze">Labirinto</option><option value="coral">Coral</option>
+      <div id="wavesSpecificControls" class="control-group hidden">
+        <select id="wavesPlanetSelect" class="select-control" aria-label="Planeta e gravidade da água">
+          <option value="earth">🌍 Terra - gravidade normal</option><option value="moon">🌙 Lua - ondas lentas</option><option value="mars">🔴 Marte - gravidade menor</option><option value="jupiter">🟠 Júpiter - ondas rápidas</option>
         </select>
-        <button id="turingResetBtn" class="btn">Nova Semente</button>
+        <button id="wavesRainBtn" class="btn">🌧️ Chuva</button>
+        <button id="wavesCalmBtn" class="btn">Água calma</button>
+      </div>
+      <div id="orbitSpecificControls" class="control-group hidden">
+        <select id="orbitPlanetSelect" class="select-control" aria-label="Planeta do lançamento orbital">
+          <option value="earth">🌍 Terra</option><option value="moon">🌙 Lua</option><option value="mars">🔴 Marte</option><option value="jupiter">🟠 Júpiter</option>
+        </select>
+        <button id="orbitResetBtn" class="btn">Nova missão</button>
       </div>
     </div>
   </footer>
@@ -1071,8 +1070,8 @@
       const tabGravity = document.getElementById('tabGravity');
       const tabBlackHole = document.getElementById('tabBlackHole');
       const tabSandpile = document.getElementById('tabSandpile');
-      const tabIsing = document.getElementById('tabIsing');
-      const tabTuring = document.getElementById('tabTuring');
+      const tabWaves = document.getElementById('tabWaves');
+      const tabOrbit = document.getElementById('tabOrbit');
 
       const theoryToggleBtn = document.getElementById('theoryToggleBtn');
       const theoryToggleTag = document.getElementById('theoryToggleTag');
@@ -1086,8 +1085,8 @@
       const rulesGravity = document.getElementById('rulesGravity');
       const rulesBlackHole = document.getElementById('rulesBlackHole');
       const rulesSandpile = document.getElementById('rulesSandpile');
-      const rulesIsing = document.getElementById('rulesIsing');
-      const rulesTuring = document.getElementById('rulesTuring');
+      const rulesWaves = document.getElementById('rulesWaves');
+      const rulesOrbit = document.getElementById('rulesOrbit');
       const wolframRuleTitle = document.getElementById('wolframRuleTitle');
       const bhScenarioDesc = document.getElementById('bhScenarioDesc');
       const bhTimeScaleNote = document.getElementById('bhTimeScaleNote');
@@ -1154,14 +1153,13 @@
       const sandDrop100Btn = document.getElementById('sandDrop100Btn');
       const sandDrop1000Btn = document.getElementById('sandDrop1000Btn');
       const sandShowNumbersBtn = document.getElementById('sandShowNumbersBtn');
-      const isingSpecificControls = document.getElementById('isingSpecificControls');
-      const isingTempSlider = document.getElementById('isingTempSlider');
-      const isingTempLabel = document.getElementById('isingTempLabel');
-      const isingFieldBtn = document.getElementById('isingFieldBtn');
-      const isingRandomBtn = document.getElementById('isingRandomBtn');
-      const turingSpecificControls = document.getElementById('turingSpecificControls');
-      const turingPresetSelect = document.getElementById('turingPresetSelect');
-      const turingResetBtn = document.getElementById('turingResetBtn');
+      const wavesSpecificControls = document.getElementById('wavesSpecificControls');
+      const wavesPlanetSelect = document.getElementById('wavesPlanetSelect');
+      const wavesRainBtn = document.getElementById('wavesRainBtn');
+      const wavesCalmBtn = document.getElementById('wavesCalmBtn');
+      const orbitSpecificControls = document.getElementById('orbitSpecificControls');
+      const orbitPlanetSelect = document.getElementById('orbitPlanetSelect');
+      const orbitResetBtn = document.getElementById('orbitResetBtn');
 
       const toastEl = document.getElementById('toast');
 
@@ -3090,6 +3088,74 @@
         ctx.restore();
       }
 
+      // ========================================================================
+      // MÓDULO 8: ONDAS NA ÁGUA - EQUAÇÃO DE ONDAS DISCRETA
+      // ========================================================================
+      const PLANET_GRAVITY = { earth: 1, moon: .36, mars: .62, jupiter: 2.25 };
+      const waves = { cols: 96, rows: 58, height: null, previous: null, next: null, planet: 'earth', disturbances: 0 };
+      function resetWaves() { const n = waves.cols * waves.rows; waves.height = new Float32Array(n); waves.previous = new Float32Array(n); waves.next = new Float32Array(n); waves.disturbances = 0; }
+      function dropStone(clientX, clientY, strength = 1) {
+        const x = Math.floor(clientX / window.innerWidth * waves.cols), y = Math.floor(clientY / window.innerHeight * waves.rows), radius = Math.max(2, Math.round(2 + strength * 3));
+        for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
+          const px = x + dx, py = y + dy, d = Math.hypot(dx, dy);
+          if (px > 1 && py > 1 && px < waves.cols - 2 && py < waves.rows - 2 && d <= radius) waves.height[py * waves.cols + px] += Math.cos(d / radius * Math.PI / 2) * strength * 1.5;
+        }
+        waves.disturbances++;
+        setRunning(true);
+      }
+      function stepWaves() {
+        // Mantém a integração estável até no preset de Júpiter.
+        const c2 = .09 * PLANET_GRAVITY[waves.planet];
+        for (let y = 1; y < waves.rows - 1; y++) for (let x = 1; x < waves.cols - 1; x++) {
+          const i = y * waves.cols + x, lap = waves.height[i - 1] + waves.height[i + 1] + waves.height[i - waves.cols] + waves.height[i + waves.cols] - 4 * waves.height[i];
+          waves.next[i] = (2 * waves.height[i] - waves.previous[i] + c2 * lap) * .994;
+        }
+        [waves.previous, waves.height, waves.next] = [waves.height, waves.next, waves.previous]; measuredSteps++;
+      }
+      function renderWaves(width, height) {
+        const cell = Math.ceil(Math.max(width / waves.cols, height / waves.rows));
+        ctx.fillStyle = '#03121d'; ctx.fillRect(0, 0, width, height);
+        for (let y = 0; y < waves.rows; y++) for (let x = 0; x < waves.cols; x++) {
+          const h = waves.height[y * waves.cols + x], light = Math.max(12, Math.min(78, 38 + h * 34));
+          ctx.fillStyle = h > 0 ? `hsl(191 88% ${light}%)` : `hsl(217 75% ${Math.max(10, light)}%)`;
+          ctx.fillRect(x * cell, y * cell, cell + 1, cell + 1);
+        }
+        ctx.fillStyle = 'rgba(3,18,29,.86)'; ctx.beginPath(); ctx.roundRect(18, 18, 426, 62, 12); ctx.fill();
+        ctx.fillStyle = '#e0f2fe'; ctx.font = '800 18px system-ui, sans-serif'; ctx.fillText('Jogue uma pedra na água', 34, 45);
+        ctx.fillStyle = '#7dd3fc'; ctx.font = '13px system-ui, sans-serif'; ctx.fillText('Clique para criar ondas • arraste para uma pedra maior', 34, 66);
+      }
+
+      // ========================================================================
+      // MÓDULO 9: LANÇAMENTO ORBITAL - GRAVITAÇÃO NEWTONIANA SIMPLIFICADA
+      // ========================================================================
+      const ORBIT_PLANETS = { earth: { name: 'Terra', color: '#38bdf8', radius: 42, mu: 1300 }, moon: { name: 'Lua', color: '#cbd5e1', radius: 29, mu: 410 }, mars: { name: 'Marte', color: '#fb7185', radius: 35, mu: 720 }, jupiter: { name: 'Júpiter', color: '#f59e0b', radius: 70, mu: 5200 } };
+      const orbit = { planet: 'earth', ship: null, trail: [], launches: 0, outcome: 'Arraste para lançar uma cápsula' };
+      function resetOrbit() { orbit.ship = null; orbit.trail = []; orbit.outcome = 'Arraste para lançar uma cápsula'; }
+      function launchOrbit(x1, y1, x2, y2) {
+        const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+        orbit.ship = { x: x1 - cx, y: y1 - cy, vx: (x1 - x2) * .13, vy: (y1 - y2) * .13 };
+        orbit.trail = []; orbit.launches++; orbit.outcome = 'Cápsula em voo - encontre a velocidade certa'; setRunning(true);
+      }
+      function stepOrbit() {
+        if (!orbit.ship) return;
+        const p = ORBIT_PLANETS[orbit.planet], s = orbit.ship, r2 = s.x * s.x + s.y * s.y, r = Math.sqrt(r2) || 1;
+        if (r < p.radius) { orbit.outcome = 'Impacto! Tente um lançamento mais lateral.'; orbit.ship = null; return; }
+        if (r > Math.max(window.innerWidth, window.innerHeight) * 1.15) { orbit.outcome = 'Escape! A cápsula deixou a região do planeta.'; orbit.ship = null; return; }
+        const a = p.mu / (r2 * r); s.vx += -s.x * a; s.vy += -s.y * a; s.x += s.vx; s.y += s.vy;
+        orbit.trail.push([s.x, s.y]); if (orbit.trail.length > 420) orbit.trail.shift(); measuredSteps++;
+      }
+      function renderOrbit(width, height) {
+        const cx = width / 2, cy = height / 2, p = ORBIT_PLANETS[orbit.planet];
+        ctx.fillStyle = '#050816'; ctx.fillRect(0, 0, width, height);
+        for (let i = 0; i < 90; i++) { const x = (i * 193) % width, y = (i * 79) % height; ctx.fillStyle = i % 4 ? 'rgba(226,232,240,.35)' : 'rgba(125,211,252,.6)'; ctx.fillRect(x, y, 1.5, 1.5); }
+        if (orbit.trail.length > 1) { ctx.strokeStyle = '#a5f3fc'; ctx.lineWidth = 2; ctx.beginPath(); orbit.trail.forEach(([x,y], i) => i ? ctx.lineTo(cx+x,cy+y) : ctx.moveTo(cx+x,cy+y)); ctx.stroke(); }
+        const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, p.radius * 2.2); glow.addColorStop(0, p.color); glow.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx,cy,p.radius*2.2,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(cx,cy,p.radius,0,Math.PI*2); ctx.fill();
+        if (orbit.ship) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx+orbit.ship.x,cy+orbit.ship.y,6,0,Math.PI*2); ctx.fill(); }
+        if (isPointerDown && activeModule === 'orbit') { ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3; ctx.setLineDash([8,6]); ctx.beginPath(); ctx.moveTo(dragStartX, dragStartY); ctx.lineTo(dragCurrentX, dragCurrentY); ctx.stroke(); ctx.setLineDash([]); }
+        ctx.fillStyle = 'rgba(5,8,22,.86)'; ctx.beginPath(); ctx.roundRect(18,18,455,62,12); ctx.fill(); ctx.fillStyle='#f8fafc'; ctx.font='800 18px system-ui, sans-serif'; ctx.fillText(`Missão orbital: ${p.name}`,34,45); ctx.fillStyle='#a5f3fc'; ctx.font='13px system-ui, sans-serif'; ctx.fillText(orbit.outcome,34,66);
+      }
+
       function switchModule(moduleName) {
         if (activeModule === moduleName) return;
         setRunning(false);
@@ -3102,8 +3168,8 @@
         const isGravity = activeModule === 'gravity';
         const isBlackHole = activeModule === 'blackhole';
         const isSandpile = activeModule === 'sandpile';
-        const isIsing = activeModule === 'ising';
-        const isTuring = activeModule === 'turing';
+        const isWaves = activeModule === 'waves';
+        const isOrbit = activeModule === 'orbit';
 
         tabLangton.classList.toggle('active', isLangton);
         tabLangton.setAttribute('aria-selected', String(isLangton));
@@ -3119,10 +3185,10 @@
         tabBlackHole.setAttribute('aria-selected', String(isBlackHole));
         tabSandpile.classList.toggle('active', isSandpile);
         tabSandpile.setAttribute('aria-selected', String(isSandpile));
-        tabIsing.classList.toggle('active', isIsing);
-        tabIsing.setAttribute('aria-selected', String(isIsing));
-        tabTuring.classList.toggle('active', isTuring);
-        tabTuring.setAttribute('aria-selected', String(isTuring));
+        tabWaves.classList.toggle('active', isWaves);
+        tabWaves.setAttribute('aria-selected', String(isWaves));
+        tabOrbit.classList.toggle('active', isOrbit);
+        tabOrbit.setAttribute('aria-selected', String(isOrbit));
 
         rulesLangton.classList.toggle('hidden', !isLangton);
         rulesSierpinski.classList.toggle('hidden', !isSierpinski);
@@ -3131,8 +3197,8 @@
         rulesGravity.classList.toggle('hidden', !isGravity);
         rulesBlackHole.classList.toggle('hidden', !isBlackHole);
         rulesSandpile.classList.toggle('hidden', !isSandpile);
-        rulesIsing.classList.toggle('hidden', !isIsing);
-        rulesTuring.classList.toggle('hidden', !isTuring);
+        rulesWaves.classList.toggle('hidden', !isWaves);
+        rulesOrbit.classList.toggle('hidden', !isOrbit);
 
         langtonSpecificControls.classList.toggle('hidden', !isLangton);
         sierpinskiSpecificControls.classList.toggle('hidden', !isSierpinski);
@@ -3141,8 +3207,8 @@
         gravitySpecificControls.classList.toggle('hidden', !isGravity);
         blackHoleSpecificControls.classList.toggle('hidden', !isBlackHole);
         sandpileSpecificControls.classList.toggle('hidden', !isSandpile);
-        isingSpecificControls.classList.toggle('hidden', !isIsing);
-        turingSpecificControls.classList.toggle('hidden', !isTuring);
+        wavesSpecificControls.classList.toggle('hidden', !isWaves);
+        orbitSpecificControls.classList.toggle('hidden', !isOrbit);
 
         if (isLangton) {
           theorySummaryTitle.textContent = '📖 Formiga de Langton (1986)';
@@ -3178,17 +3244,16 @@
           theorySummaryTitle.textContent = '📖 Pilha de Areia — Bak, Tang & Wiesenfeld (1987)';
           stat1Label.textContent = 'Grãos';
           stat2Label.textContent = 'Avalanches';
-        } else if (isIsing) {
-          theorySummaryTitle.textContent = '📖 Modelo de Ising & Transição de Fase (1925)';
-          stat1Label.textContent = 'Varreduras';
-          stat2Label.textContent = 'Magnetização';
-          if (targetStepsPerSec > 30) setTargetSpeed(18);
-        } else {
-          theorySummaryTitle.textContent = '📖 Reação-Difusão & Padrões de Turing (1952)';
-          stat1Label.textContent = 'Iterações';
-          stat2Label.textContent = 'Padrão';
-          // Reação-difusão precisa de muitas iterações; uma velocidade inicial alta torna o efeito legível em segundos.
+        } else if (isWaves) {
+          theorySummaryTitle.textContent = '📖 Ondas de Superfície & Gravidade';
+          stat1Label.textContent = 'Pedras';
+          stat2Label.textContent = 'Planeta';
           if (targetStepsPerSec < 80) setTargetSpeed(180);
+        } else {
+          theorySummaryTitle.textContent = '📖 Gravitação de Newton & Órbitas';
+          stat1Label.textContent = 'Missões';
+          stat2Label.textContent = 'Situação';
+          if (targetStepsPerSec > 60) setTargetSpeed(24);
         }
 
         updateZoomLabel();
@@ -3211,7 +3276,7 @@
           zoomLabelEl.textContent = `${gravity.camera.zoom.toFixed(1)}x`;
         } else if (activeModule === 'blackhole') {
           zoomLabelEl.textContent = `${blackHole.camera.zoom.toFixed(1)}x`;
-        } else if (activeModule === 'ising' || activeModule === 'turing') {
+        } else if (activeModule === 'waves' || activeModule === 'orbit') {
           zoomLabelEl.textContent = 'Auto';
         } else {
           zoomLabelEl.textContent = `${sandpile.camera.cellSize}px`;
@@ -3252,12 +3317,12 @@
         } else if (activeModule === 'sandpile') {
           stat1Value.textContent = sandpile.grainsDropped.toLocaleString('pt-BR');
           stat2Value.textContent = sandpile.topples.toLocaleString('pt-BR');
-        } else if (activeModule === 'ising') {
-          stat1Value.textContent = ising.sweeps.toLocaleString('pt-BR');
-          stat2Value.textContent = `${(isingMagnetization() * 100).toFixed(0)}%`;
+        } else if (activeModule === 'waves') {
+          stat1Value.textContent = waves.disturbances.toLocaleString('pt-BR');
+          stat2Value.textContent = wavesPlanetSelect.options[wavesPlanetSelect.selectedIndex].text.split(' ')[1];
         } else {
-          stat1Value.textContent = turing.ticks.toLocaleString('pt-BR');
-          stat2Value.textContent = turingPresetSelect.options[turingPresetSelect.selectedIndex].text;
+          stat1Value.textContent = orbit.launches.toLocaleString('pt-BR');
+          stat2Value.textContent = orbit.ship ? 'Em voo' : orbit.outcome.startsWith('Impacto') ? 'Impacto' : orbit.outcome.startsWith('Escape') ? 'Escape' : 'Pronta';
         }
 
         actualSpeedCounterEl.textContent = isRunning
@@ -3451,10 +3516,10 @@
           renderBlackHole(width, height);
         } else if (activeModule === 'sandpile') {
           renderSandpile(width, height);
-        } else if (activeModule === 'ising') {
-          renderIsing(width, height);
+        } else if (activeModule === 'waves') {
+          renderWaves(width, height);
         } else {
-          renderTuring(width, height);
+          renderOrbit(width, height);
         }
       }
 
@@ -3467,7 +3532,7 @@
           const stepsToRun = Math.floor(stepAccumulator);
           if (stepsToRun > 0) {
             stepAccumulator -= stepsToRun;
-            const maxStepsPerFrame = activeModule === 'turing' ? 6 : activeModule === 'ising' ? 4 : 2500;
+            const maxStepsPerFrame = activeModule === 'waves' ? 5 : activeModule === 'orbit' ? 4 : 2500;
             const actualBatch = Math.min(stepsToRun, maxStepsPerFrame);
 
             if (activeModule === 'langton') {
@@ -3484,10 +3549,10 @@
               for (let i = 0; i < actualBatch; i++) stepBlackHole();
             } else if (activeModule === 'sandpile') {
               for (let i = 0; i < actualBatch; i++) stepSandpile();
-            } else if (activeModule === 'ising') {
-              for (let i = 0; i < actualBatch; i++) stepIsing();
+            } else if (activeModule === 'waves') {
+              for (let i = 0; i < actualBatch; i++) stepWaves();
             } else {
-              for (let i = 0; i < actualBatch; i++) stepTuring();
+              for (let i = 0; i < actualBatch; i++) stepOrbit();
             }
           }
         }
@@ -3512,8 +3577,8 @@
       tabGravity.addEventListener('click', () => switchModule('gravity'));
       tabBlackHole.addEventListener('click', () => switchModule('blackhole'));
       tabSandpile.addEventListener('click', () => switchModule('sandpile'));
-      tabIsing.addEventListener('click', () => switchModule('ising'));
-      tabTuring.addEventListener('click', () => switchModule('turing'));
+      tabWaves.addEventListener('click', () => switchModule('waves'));
+      tabOrbit.addEventListener('click', () => switchModule('orbit'));
 
       playPauseBtn.addEventListener('click', () => {
         setRunning(!isRunning);
@@ -3528,8 +3593,8 @@
         else if (activeModule === 'gravity') stepGravity();
         else if (activeModule === 'blackhole') stepBlackHole();
         else if (activeModule === 'sandpile') stepSandpile();
-        else if (activeModule === 'ising') stepIsing();
-        else stepTuring();
+        else if (activeModule === 'waves') stepWaves();
+        else stepOrbit();
         updateHUD();
         render();
       });
@@ -3557,12 +3622,12 @@
         } else if (activeModule === 'sandpile') {
           resetSandpile();
           showToast('Pilha de areia limpa');
-        } else if (activeModule === 'ising') {
-          resetIsing();
-          showToast('Domínios magnéticos embaralhados');
+        } else if (activeModule === 'waves') {
+          resetWaves();
+          showToast('Lago voltou a ficar calmo');
         } else {
-          resetTuring();
-          showToast('Nova semente química criada');
+          resetOrbit();
+          showToast('Nova missão pronta para lançamento');
         }
         updateZoomLabel();
         updateHUD();
@@ -3625,7 +3690,11 @@
                   ? (targetStepsPerSec === 1 ? 'ciclo/s' : 'ciclos/s')
                   : activeModule === 'blackhole'
                     ? '× tempo'
-                    : (targetStepsPerSec === 1 ? 'grão/s' : 'grãos/s');
+                    : activeModule === 'waves'
+                      ? (targetStepsPerSec === 1 ? 'onda/s' : 'ondas/s')
+                      : activeModule === 'orbit'
+                        ? (targetStepsPerSec === 1 ? 'passo/s' : 'passos/s')
+                        : (targetStepsPerSec === 1 ? 'grão/s' : 'grãos/s');
         targetSpeedLabel.textContent = `${targetStepsPerSec.toLocaleString('pt-BR')} ${unit}`;
         speedSlider.value = speedToSlider(targetStepsPerSec);
 
@@ -3762,25 +3831,14 @@
         render();
       });
 
-      // Controles Módulo 8 (Modelo de Ising)
-      isingTempSlider.addEventListener('input', (e) => {
-        ising.temperature = Number(e.target.value);
-        isingTempLabel.textContent = ising.temperature.toFixed(1).replace('.', ',');
-        updateHUD();
-      });
-      isingFieldBtn.addEventListener('click', () => {
-        ising.field = ising.field === 0 ? 0.35 : ising.field > 0 ? -0.35 : 0;
-        isingFieldBtn.textContent = `Campo: ${ising.field > 0 ? '+' : ising.field < 0 ? '−' : '0'}`;
-        isingFieldBtn.classList.toggle('active', ising.field !== 0);
-        showToast('Campo externo atualizado');
-      });
-      isingRandomBtn.addEventListener('click', () => { resetIsing(); updateHUD(); render(); showToast('Miniímãs embaralhados'); });
+      // Controles Módulo 8 (Ondas na Água)
+      wavesPlanetSelect.addEventListener('change', (e) => { waves.planet = e.target.value; resetWaves(); updateHUD(); render(); showToast(`Gravidade de ${e.target.options[e.target.selectedIndex].text.split(' ')[1]} aplicada à água`); });
+      wavesRainBtn.addEventListener('click', () => { for (let i = 0; i < 28; i++) dropStone(Math.random() * window.innerWidth, 95 + Math.random() * (window.innerHeight - 190), .22); updateHUD(); render(); showToast('Chuva iniciada: observe as interferências'); });
+      wavesCalmBtn.addEventListener('click', () => { resetWaves(); updateHUD(); render(); showToast('Água calma'); });
 
-      // Controles Módulo 9 (Padrões de Turing)
-      turingPresetSelect.addEventListener('change', (e) => {
-        turing.preset = e.target.value; resetTuring(); updateHUD(); render(); showToast(`Predefinição: ${e.target.options[e.target.selectedIndex].text}`);
-      });
-      turingResetBtn.addEventListener('click', () => { resetTuring(); updateHUD(); render(); showToast('Nova perturbação química criada'); });
+      // Controles Módulo 9 (Lançamento Orbital)
+      orbitPlanetSelect.addEventListener('change', (e) => { orbit.planet = e.target.value; resetOrbit(); updateHUD(); render(); showToast(`Missão preparada para ${ORBIT_PLANETS[orbit.planet].name}`); });
+      orbitResetBtn.addEventListener('click', () => { resetOrbit(); updateHUD(); render(); showToast('Nova missão pronta'); });
 
       // Controles Módulo 5 (Gravidade & Órbitas)
       gravityPresetSelect.addEventListener('change', (e) => {
@@ -3931,6 +3989,10 @@
           render();
           return;
         }
+        if (activeModule === 'waves' || activeModule === 'orbit') {
+          render();
+          return;
+        }
 
         const dx = e.clientX - dragStartX;
         const dy = e.clientY - dragStartY;
@@ -3987,6 +4049,20 @@
           return;
         }
 
+        if (activeModule === 'waves') {
+          const force = Math.min(1.8, .45 + Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY) / 100);
+          dropStone(dragStartX, dragStartY, force);
+          updateHUD(); render();
+          return;
+        }
+
+        if (activeModule === 'orbit') {
+          if (Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY) < 12) showToast('Arraste para escolher direção e velocidade');
+          else launchOrbit(dragStartX, dragStartY, e.clientX, e.clientY);
+          updateHUD(); render();
+          return;
+        }
+
         if (!wasDragging && e.button === 0 && e.target === canvas) {
           handleCanvasClick(e.clientX, e.clientY);
         }
@@ -4036,6 +4112,10 @@
 
           if ((activeModule === 'gravity' && gravity.tool === 'launch') ||
               (activeModule === 'blackhole' && blackHole.tool === 'photon')) {
+            render();
+            return;
+          }
+          if (activeModule === 'waves' || activeModule === 'orbit') {
             render();
             return;
           }
@@ -4100,6 +4180,17 @@
             return;
           }
 
+          if (isPointerDown && activeModule === 'waves' && lastPinchDist === null) {
+            dropStone(dragStartX, dragStartY, Math.min(1.8, .45 + Math.hypot(dragCurrentX - dragStartX, dragCurrentY - dragStartY) / 100));
+            isPointerDown = false; isDragging = false; updateHUD(); render(); return;
+          }
+
+          if (isPointerDown && activeModule === 'orbit' && lastPinchDist === null) {
+            if (Math.hypot(dragCurrentX - dragStartX, dragCurrentY - dragStartY) >= 12) launchOrbit(dragStartX, dragStartY, dragCurrentX, dragCurrentY);
+            else showToast('Arraste para escolher direção e velocidade');
+            isPointerDown = false; isDragging = false; updateHUD(); render(); return;
+          }
+
           if (isPointerDown && !isDragging && e.changedTouches.length > 0) {
             const t = e.changedTouches[0];
             handleCanvasClick(t.clientX, t.clientY);
@@ -4122,7 +4213,9 @@
           else if (activeModule === 'wolfram') stepWolfram();
           else if (activeModule === 'gravity') stepGravity();
           else if (activeModule === 'blackhole') stepBlackHole();
-          else stepSandpile();
+          else if (activeModule === 'sandpile') stepSandpile();
+          else if (activeModule === 'waves') stepWaves();
+          else stepOrbit();
           updateHUD();
           render();
         } else if (e.key === '+' || e.key === '=') {
@@ -4572,8 +4665,8 @@
       loadGravityPreset('solar');
       loadBlackHolePreset('andromeda');
       resetSandpile();
-      resetIsing();
-      resetTuring();
+      resetWaves();
+      resetOrbit();
       setTargetSpeed(10);
       updateZoomLabel();
       resizeCanvas();

@@ -875,8 +875,10 @@
           </div>
 
           <div id="rulesIsing" class="hidden">
-            <p>• <strong>Miniímãs:</strong> cada célula aponta para cima ou para baixo e prefere acompanhar seus vizinhos. A temperatura introduz agitação térmica e o campo externo favorece uma direção.</p>
-            <p>• <strong>Descoberta:</strong> reduza a temperatura e veja domínios magnéticos emergirem; perto da temperatura crítica, as flutuações tomam toda a grade.</p>
+            <p>• <strong>Como ler as cores:</strong> cada quadrado é um miniímã. <span style="color:#fb7185;font-weight:700;">Vermelho ↑</span> significa “aponta para cima”; <span style="color:#38bdf8;font-weight:700;">azul ↓</span> significa “aponta para baixo”. As cores são apenas uma forma de enxergar duas direções possíveis.</p>
+            <p>• <strong>Por que eles formam manchas?</strong> Cada miniímã tenta acompanhar os quatro vizinhos ao seu redor. Muitos quadrados da mesma cor juntos formam um <strong>domínio magnético</strong> - uma pequena região organizada, como em um ímã real.</p>
+            <p>• <strong>Experimente:</strong> diminua a <strong>temperatura</strong> para reduzir a bagunça e aumentar os domínios; aumente-a para embaralhar as direções. Perto de <strong>2,3</strong>, organização e desordem disputam espaço: é a transição de fase.</p>
+            <p>• <strong>Botão Campo:</strong> <strong>+</strong> favorece vermelho ↑; <strong>−</strong> favorece azul ↓; <strong>0</strong> deixa os dois lados em igualdade.</p>
             <div class="theory-credit"><strong>Base científica:</strong> Modelo de Ising, introduzido por Ernst Ising (1925), uma das ferramentas centrais da mecânica estatística para estudar ferromagnetismo e transições de fase.</div>
           </div>
 
@@ -3010,9 +3012,27 @@
         const cell = Math.max(3, Math.floor(Math.min(width / ising.cols, height / ising.rows)));
         const ox = Math.floor((width - cell * ising.cols) / 2), oy = Math.floor((height - cell * ising.rows) / 2);
         for (let y = 0; y < ising.rows; y++) for (let x = 0; x < ising.cols; x++) {
-          ctx.fillStyle = ising.spins[y * ising.cols + x] > 0 ? '#f43f5e' : '#38bdf8';
+          const spinUp = ising.spins[y * ising.cols + x] > 0;
+          ctx.fillStyle = spinUp ? '#f43f5e' : '#38bdf8';
           ctx.fillRect(ox + x * cell, oy + y * cell, cell, cell);
+          if (cell >= 11) {
+            ctx.fillStyle = 'rgba(255,255,255,.55)';
+            ctx.font = `700 ${Math.max(9, Math.floor(cell * .62))}px system-ui, sans-serif`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(spinUp ? '↑' : '↓', ox + x * cell + cell / 2, oy + y * cell + cell / 2 + 1);
+          }
         }
+        const status = ising.temperature < 1.6 ? 'FRIO: agrupando' : ising.temperature < 2.7 ? 'CRÍTICO: mudanças coletivas' : 'QUENTE: direções embaralhadas';
+        ctx.save();
+        ctx.fillStyle = 'rgba(9,13,22,.84)'; ctx.strokeStyle = 'rgba(148,163,184,.32)';
+        ctx.lineWidth = 1; ctx.roundRect(18, height - 91, 360, 71, 12); ctx.fill(); ctx.stroke();
+        ctx.font = '700 13px system-ui, sans-serif'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fb7185'; ctx.fillText('VERMELHO ↑', 34, height - 65);
+        ctx.fillStyle = '#cbd5e1'; ctx.font = '12px system-ui, sans-serif'; ctx.fillText('miniímã aponta para cima', 143, height - 65);
+        ctx.fillStyle = '#38bdf8'; ctx.font = '700 13px system-ui, sans-serif'; ctx.fillText('AZUL ↓', 34, height - 42);
+        ctx.fillStyle = '#cbd5e1'; ctx.font = '12px system-ui, sans-serif'; ctx.fillText('miniímã aponta para baixo', 104, height - 42);
+        ctx.fillStyle = '#facc15'; ctx.font = '700 11px system-ui, sans-serif'; ctx.fillText(`T=${ising.temperature.toFixed(1).replace('.', ',')}  •  ${status}`, 34, height - 24);
+        ctx.restore();
       }
 
       // ========================================================================

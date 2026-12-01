@@ -58,6 +58,15 @@
       background-color: var(--bg-dark);
     }
 
+    canvas.plume-webgl-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
     /* Painel Superior */
     .top-hud {
       position: fixed;
@@ -1100,6 +1109,7 @@
     </div>
   </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.min.js"></script>
   <script>
     function initSimulationApp() {
       // --- Referências de DOM ---
@@ -3431,13 +3441,50 @@
       }
       function resetPlume(){plumeSim.t=0;plumeSim.zoom=1;}
       function stepPlume(){plumeSim.t=Math.min(1,plumeSim.t+.008);measuredSteps++;}
+      let plumeWebGL = null;
+      function initPlumeWebGL() {
+        if (plumeWebGL || !window.THREE) return;
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setClearColor(0x000000, 0);
+        renderer.domElement.className = 'plume-webgl-canvas';
+        container.appendChild(renderer.domElement);
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, .1, 100);
+        camera.position.set(9, 5.6, 13);
+        const count = 1800, positions = new Float32Array(count * 3), colors = new Float32Array(count * 3), seeds = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) { seeds[i*3] = Math.random(); seeds[i*3+1] = Math.random(); seeds[i*3+2] = Math.random(); }
+        const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3)); geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        const material = new THREE.PointsMaterial({ size: .22, vertexColors: true, transparent: true, opacity: .72, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
+        const points = new THREE.Points(geometry, material); scene.add(points);
+        const light = new THREE.PointLight(0xff8a32, 3.5, 25); light.position.set(0, -1.4, 1); scene.add(light);
+        const glowGeo = new THREE.SphereGeometry(.72, 28, 22), glowMat = new THREE.MeshBasicMaterial({ color: 0xffb14d, transparent: true, opacity: .48, blending: THREE.AdditiveBlending, depthWrite: false });
+        const glow = new THREE.Mesh(glowGeo, glowMat); glow.position.y = -2.05; scene.add(glow);
+        plumeWebGL = { renderer, scene, camera, geometry, positions, colors, seeds, points, material, glow, light };
+      }
+      function renderPlumeWebGL(width, height) {
+        initPlumeWebGL(); if (!plumeWebGL) return;
+        const w = plumeWebGL, p = plumeSim.t, time = performance.now() * .001, scale = (1.5 + Math.log10((plumePhysics().rise || 80) + 1) * .72) * plumeSim.zoom;
+        for (let i = 0; i < w.seeds.length / 3; i++) {
+          const a = w.seeds[i*3], b = w.seeds[i*3+1], c = w.seeds[i*3+2], life = (a + time * (.12 + c * .09)) % 1;
+          const y = -2.05 + life * scale * Math.min(1, p * 1.35);
+          const spread = .12 + life * (.22 + life * .92), angle = b * Math.PI * 2 + time * (.7 + c);
+          const swirl = Math.sin(time * 1.7 + i * .37) * (.08 + life * .25);
+          w.positions[i*3] = Math.cos(angle) * spread + swirl; w.positions[i*3+1] = y; w.positions[i*3+2] = Math.sin(angle) * spread + Math.cos(time + i) * .12;
+          const hot = Math.max(0, 1 - life * 1.5); w.colors[i*3] = 1; w.colors[i*3+1] = .18 + .55 * hot; w.colors[i*3+2] = .035 + .18 * hot;
+        }
+        w.geometry.attributes.position.needsUpdate = true; w.geometry.attributes.color.needsUpdate = true;
+        w.points.rotation.y = time * .06; w.glow.scale.setScalar(.75 + Math.sin(time * 6) * .09 + p * .42); w.glow.material.opacity = .25 + .35 * Math.min(1, p * 2); w.light.intensity = 1.3 + 2.6 * Math.min(1, p * 2);
+        w.camera.position.x = 9 + Math.sin(time * .16) * .9; w.camera.position.y = 4.7 + Math.sin(time * .23) * .4; w.camera.lookAt(0, .2, 0);
+        w.renderer.setSize(width, height, false); w.renderer.render(w.scene, w.camera);
+      }
       function renderPlume(width,height){
         const m=plumePhysics(), world=m.world, p=plumeSim.t, cx=width*.46, ground=height*.81;
         const sky=ctx.createLinearGradient(0,0,0,ground);sky.addColorStop(0,'#07152a');sky.addColorStop(.58,'#255070');sky.addColorStop(1,'#b66b3b');ctx.fillStyle=sky;ctx.fillRect(0,0,width,ground);ctx.fillStyle='#1d2d30';ctx.fillRect(0,ground,width,height-ground);
         const heightM=m.rise||0, visualH=(m.rise?Math.min(height*.64,95+Math.log10(m.rise+1)*115):height*.45)*(0.25+p*.75)*plumeSim.zoom, baseW=28+plumeSim.power*2.4, topY=ground-visualH;
         const gradient=ctx.createRadialGradient(cx,ground-10,3,cx,ground-10,baseW*3);gradient.addColorStop(0,'rgba(255,247,180,.95)');gradient.addColorStop(.24,'rgba(251,146,60,.78)');gradient.addColorStop(1,'rgba(251,146,60,0)');ctx.fillStyle=gradient;ctx.beginPath();ctx.ellipse(cx,ground,baseW*2.7,baseW*.43,0,0,Math.PI*2);ctx.fill();
         // Pacotes de ar quente: posição e raio obedecem à expansão r≈6αz/5 do modelo MTT.
-        for(let i=0;i<150;i++){const s=(i*37%149)/149, z=s*visualH, r=Math.max(baseW*.22,(6*m.alpha/5)*z*.7), drift=plumeSim.wind*s*s*12, wobble=Math.sin(i*2.33+plumeSim.t*26)*r*.7;const x=cx+drift+wobble,y=ground-z;const a=(.035+.14*(1-s))*Math.min(1,p*3);ctx.fillStyle=`rgba(${Math.round(255-70*s)},${Math.round(160-70*s)},${Math.round(82-38*s)},${a})`;ctx.beginPath();ctx.arc(x,y,2+r*(.04+(i%5)*.018),0,Math.PI*2);ctx.fill();}
+        ctx.fillStyle='rgba(7,12,27,.78)';ctx.beginPath();ctx.roundRect(20,164,Math.min(430,width-40),44,13);ctx.fill();ctx.fillStyle='#fde68a';ctx.font='800 12px system-ui,sans-serif';ctx.fillText('WEBGL: partículas volumétricas + turbulência procedural',38,191);
         // Medidor físico: na Terra, metros do modelo; em outros mundos, apenas marcador visual.
         const rx=Math.min(width-55,cx+visualH*.35), capY=Math.max(32,topY);ctx.strokeStyle='rgba(226,232,240,.8)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(rx,ground);ctx.lineTo(rx,capY);ctx.stroke();for(let i=0;i<=5;i++){const y=ground-(ground-capY)*i/5;ctx.beginPath();ctx.moveTo(rx-6,y);ctx.lineTo(rx+7,y);ctx.stroke();}
         ctx.fillStyle='#fde68a';ctx.font='800 12px system-ui,sans-serif';ctx.fillText(m.rise?`Δh ≈ ${Math.round(m.rise)} m`:'ALTURA: visual não calibrada',Math.max(12,rx-120),capY-10);
@@ -3842,6 +3889,7 @@
       function render() {
         const width = window.innerWidth;
         const height = window.innerHeight;
+        if (plumeWebGL) plumeWebGL.renderer.domElement.style.display = activeModule === 'plume' ? 'block' : 'none';
         ctx.clearRect(0, 0, width, height);
 
         if (activeModule === 'langton') {
@@ -3868,6 +3916,7 @@
           renderHistory(width, height);
         } else {
           renderPlume(width, height);
+          renderPlumeWebGL(width, height);
         }
       }
 

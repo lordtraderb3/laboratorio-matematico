@@ -3092,14 +3092,15 @@
       // MÓDULO 8: ONDAS NA ÁGUA - EQUAÇÃO DE ONDAS DISCRETA
       // ========================================================================
       const PLANET_GRAVITY = { earth: 1, moon: .36, mars: .62, jupiter: 2.25 };
-      const waves = { cols: 96, rows: 58, height: null, previous: null, next: null, planet: 'earth', disturbances: 0 };
-      function resetWaves() { const n = waves.cols * waves.rows; waves.height = new Float32Array(n); waves.previous = new Float32Array(n); waves.next = new Float32Array(n); waves.disturbances = 0; }
+      const waves = { cols: 160, rows: 96, height: null, previous: null, next: null, planet: 'earth', disturbances: 0, ripples: [], visual: document.createElement('canvas'), image: null };
+      function resetWaves() { const n = waves.cols * waves.rows; waves.height = new Float32Array(n); waves.previous = new Float32Array(n); waves.next = new Float32Array(n); waves.disturbances = 0; waves.ripples = []; waves.visual.width = waves.cols; waves.visual.height = waves.rows; waves.image = waves.visual.getContext('2d').createImageData(waves.cols, waves.rows); }
       function dropStone(clientX, clientY, strength = 1) {
         const x = Math.floor(clientX / window.innerWidth * waves.cols), y = Math.floor(clientY / window.innerHeight * waves.rows), radius = Math.max(2, Math.round(2 + strength * 3));
         for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
           const px = x + dx, py = y + dy, d = Math.hypot(dx, dy);
           if (px > 1 && py > 1 && px < waves.cols - 2 && py < waves.rows - 2 && d <= radius) waves.height[py * waves.cols + px] += Math.cos(d / radius * Math.PI / 2) * strength * 1.5;
         }
+        waves.ripples.push({ x: clientX, y: clientY, age: 0, strength });
         waves.disturbances++;
         setRunning(true);
       }
@@ -3111,18 +3112,39 @@
           waves.next[i] = (2 * waves.height[i] - waves.previous[i] + c2 * lap) * .994;
         }
         [waves.previous, waves.height, waves.next] = [waves.height, waves.next, waves.previous]; measuredSteps++;
+        for (const ripple of waves.ripples) ripple.age += .08;
+        waves.ripples = waves.ripples.filter((ripple) => ripple.age < 42);
       }
       function renderWaves(width, height) {
-        const cell = Math.ceil(Math.max(width / waves.cols, height / waves.rows));
-        ctx.fillStyle = '#03121d'; ctx.fillRect(0, 0, width, height);
-        for (let y = 0; y < waves.rows; y++) for (let x = 0; x < waves.cols; x++) {
-          const h = waves.height[y * waves.cols + x], light = Math.max(12, Math.min(78, 38 + h * 34));
-          ctx.fillStyle = h > 0 ? `hsl(191 88% ${light}%)` : `hsl(217 75% ${Math.max(10, light)}%)`;
-          ctx.fillRect(x * cell, y * cell, cell + 1, cell + 1);
+        if (!waves.image) resetWaves();
+        const pixels = waves.image.data, cols = waves.cols, rows = waves.rows;
+        for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+          const i = y * cols + x, h = waves.height[i];
+          const left = waves.height[y * cols + Math.max(0, x - 1)], right = waves.height[y * cols + Math.min(cols - 1, x + 1)], up = waves.height[Math.max(0, y - 1) * cols + x], down = waves.height[Math.min(rows - 1, y + 1) * cols + x];
+          const dx = right - left, dy = down - up;
+          const crest = Math.max(0, h * 44 - Math.hypot(dx, dy) * 20), depth = Math.max(-1, Math.min(1, h));
+          const p = i * 4;
+          pixels[p] = Math.max(3, Math.min(55, 8 + depth * 17 + crest));
+          pixels[p + 1] = Math.max(24, Math.min(190, 58 + depth * 48 + crest * 1.7));
+          pixels[p + 2] = Math.max(54, Math.min(255, 98 + depth * 54 + crest * 1.8));
+          pixels[p + 3] = 255;
         }
-        ctx.fillStyle = 'rgba(3,18,29,.86)'; ctx.beginPath(); ctx.roundRect(18, 18, 426, 62, 12); ctx.fill();
-        ctx.fillStyle = '#e0f2fe'; ctx.font = '800 18px system-ui, sans-serif'; ctx.fillText('Jogue uma pedra na água', 34, 45);
-        ctx.fillStyle = '#7dd3fc'; ctx.font = '13px system-ui, sans-serif'; ctx.fillText('Clique para criar ondas • arraste para uma pedra maior', 34, 66);
+        const vctx = waves.visual.getContext('2d'); vctx.putImageData(waves.image, 0, 0);
+        const backdrop = ctx.createLinearGradient(0, 0, 0, height); backdrop.addColorStop(0, '#0b3453'); backdrop.addColorStop(.42, '#075278'); backdrop.addColorStop(1, '#021b30');
+        ctx.fillStyle = backdrop; ctx.fillRect(0, 0, width, height);
+        ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.globalAlpha = .93; ctx.drawImage(waves.visual, 0, 0, width, height); ctx.restore();
+        // Anéis sutis ajudam a relacionar o toque com o deslocamento da água.
+        for (const ripple of waves.ripples) {
+          const gravity = Math.sqrt(PLANET_GRAVITY[waves.planet]), radius = 8 + ripple.age * 4.4 * gravity, alpha = Math.max(0, 1 - ripple.age / 42) * .48;
+          ctx.strokeStyle = `rgba(224,247,255,${alpha})`; ctx.lineWidth = Math.max(1, 2.5 - ripple.age / 24); ctx.beginPath(); ctx.arc(ripple.x, ripple.y, radius, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = `rgba(90,220,255,${alpha * .7})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(ripple.x, ripple.y, radius * .62, 0, Math.PI * 2); ctx.stroke();
+        }
+        if (waves.ripples.length === 0) {
+          ctx.fillStyle = 'rgba(1,20,38,.72)'; ctx.beginPath(); ctx.roundRect(width / 2 - 190, height / 2 - 34, 380, 68, 16); ctx.fill();
+          ctx.fillStyle = '#e0f2fe'; ctx.font = '800 18px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Clique na água para jogar uma pedra', width / 2, height / 2 - 5);
+          ctx.fillStyle = '#7dd3fc'; ctx.font = '13px system-ui, sans-serif'; ctx.fillText('Arraste para causar um impacto maior', width / 2, height / 2 + 18); ctx.textAlign = 'left';
+        }
+        const vignette = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * .18, width / 2, height / 2, Math.max(width, height) * .76); vignette.addColorStop(.55, 'rgba(0,0,0,0)'); vignette.addColorStop(1, 'rgba(0,10,28,.5)'); ctx.fillStyle = vignette; ctx.fillRect(0, 0, width, height);
       }
 
       // ========================================================================

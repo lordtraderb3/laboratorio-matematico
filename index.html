@@ -1167,7 +1167,7 @@
 
       // Ilustrações locais: carregadas uma vez e usadas como camada visual sobre os modelos científicos.
       const ASSET_IMAGES = {};
-      for (const [key, path] of Object.entries({ earth: 'assets/earth.png', moon: 'assets/moon.png', mars: 'assets/mars.png', jupiter: 'assets/jupiter.png', ant: 'assets/langton-ant.png' })) {
+      for (const [key, path] of Object.entries({ earth: 'assets/earth.png', moon: 'assets/moon.png', mars: 'assets/mars.png', jupiter: 'assets/jupiter.png', ant: 'assets/langton-ant.png', blackHole: 'assets/black-hole-accretion.png' })) {
         const image = new Image();
         image.src = path;
         image.onload = () => render();
@@ -2715,7 +2715,20 @@
           }
         }
 
-        // 2. Fótons (raios de luz curvados)
+        // 2. Textura visual do disco de acreção, abaixo das trajetórias de fótons.
+        const blackHoleSprite = ASSET_IMAGES.blackHole;
+        if (blackHoleSprite && blackHoleSprite.complete && blackHoleSprite.naturalWidth) {
+          for (const h of blackHole.holes) {
+            const sx = worldToScreenX(h.x), sy = worldToScreenY(h.y), rsScreen = Math.max(6, h.rs * cam.zoom);
+            const spriteWidth = rsScreen * 7.2, spriteHeight = rsScreen * 4.85;
+            ctx.save();
+            ctx.globalAlpha = blackHole.showLens ? .82 : .64;
+            ctx.drawImage(blackHoleSprite, sx - spriteWidth / 2, sy - spriteHeight / 2, spriteWidth, spriteHeight);
+            ctx.restore();
+          }
+        }
+
+        // 3. Fótons (raios de luz curvados)
         for (const p of blackHole.photons) {
           if (p.trail.length > 1) {
             ctx.save();
@@ -2740,7 +2753,7 @@
           ctx.fill();
         }
 
-        // 3. Buracos Negros (Disco relativístico, Esfera de Fótons e Horizonte de Eventos)
+        // 4. Buracos Negros (Disco relativístico, Esfera de Fótons e Horizonte de Eventos)
         for (const h of blackHole.holes) {
           const sx = worldToScreenX(h.x);
           const sy = worldToScreenY(h.y);
@@ -2796,7 +2809,7 @@
           ctx.textAlign = 'left';
         }
 
-        // 4. Mira de disparo de Fóton
+        // 5. Mira de disparo de Fóton
         if (isPointerDown && blackHole.tool === 'photon' && lastPinchDist === null) {
           const dx = dragStartX - dragCurrentX;
           const dy = dragStartY - dragCurrentY;

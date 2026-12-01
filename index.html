@@ -799,6 +799,7 @@
         <button id="tabOrbit" class="tab-btn" role="tab" aria-selected="false">🚀 Lançamento Orbital</button>
         <button id="tabStellar" class="tab-btn" role="tab" aria-selected="false">🌟 Planetas & Estrelas</button>
         <button id="tabHistory" class="tab-btn" role="tab" aria-selected="false">🕊️ História & Ondas</button>
+        <button id="tabPlume" class="tab-btn" role="tab" aria-selected="false">🔥 Pluma Térmica</button>
       </nav>
 
       <!-- Caixa Retrátil de Teoria e Regras -->
@@ -899,6 +900,11 @@
             <p>• <strong>Laboratório histórico:</strong> selecione um evento histórico e inicie a animação. A vista superior mostra a frente de pressão como anéis; o corte mostra a ascensão da nuvem.</p>
             <p>• <strong>Comparação planetária:</strong> o seletor altera apenas a leitura visual da gravidade: em menor gravidade, a coluna ascende mais devagar e se espalha de forma diferente.</p>
             <div class="theory-credit"><strong>Nota educativa:</strong> é uma representação conceitual de história e fenômenos de ondas. Não apresenta mapas, raios, rendimentos ou parâmetros para reproduzir armamentos. O foco é a escala humana, as consequências e a ciência da atmosfera.</div>
+          </div>
+          <div id="rulesPlume" class="hidden">
+            <p>• <strong>Modelo:</strong> uma fonte térmica contínua aquece o ar; a diferença de densidade gera empuxo. A pluma arrasta ar ambiente e perde velocidade ao subir.</p>
+            <p>• <strong>Cálculo na Terra:</strong> o painel usa o fluxo de empuxo $F_b = \frac{g\dot Q}{\pi c_p\rho_aT_a}$ e uma correlação de ascensão em vento. É uma estimativa idealizada, não CFD nem previsão operacional.</p>
+            <div class="theory-credit"><strong>Hipóteses:</strong> atmosfera uniforme, fonte contínua, ar ideal, vento constante e terreno plano. Em Marte/Lua, a cena é apenas uma extrapolação qualitativa — a correlação não foi calibrada para esses ambientes.</div>
           </div>
         </div>
       </div>
@@ -1086,6 +1092,11 @@
         </select>
         <button id="historyViewBtn" class="btn">↔ Corte lateral</button>
       </div>
+      <div id="plumeSpecificControls" class="control-group hidden">
+        <select id="plumePowerSelect" class="select-control" aria-label="Potência térmica da fonte hipotética"><option value="1">Fonte térmica — 1 MW</option><option value="5" selected>Fonte térmica — 5 MW</option><option value="20">Fonte térmica — 20 MW</option></select>
+        <select id="plumeWindSelect" class="select-control" aria-label="Velocidade do vento"><option value="1">Vento: 1 m/s</option><option value="3" selected>Vento: 3 m/s</option><option value="7">Vento: 7 m/s</option></select>
+        <select id="plumePlanetSelect" class="select-control" aria-label="Ambiente"><option value="earth">🌍 Terra — cálculo</option><option value="mars">🔴 Marte — visual</option><option value="moon">🌙 Lua — visual</option></select>
+      </div>
     </div>
   </footer>
 
@@ -1109,6 +1120,7 @@
       const tabOrbit = document.getElementById('tabOrbit');
       const tabStellar = document.getElementById('tabStellar');
       const tabHistory = document.getElementById('tabHistory');
+      const tabPlume = document.getElementById('tabPlume');
 
       const theoryToggleBtn = document.getElementById('theoryToggleBtn');
       const theoryToggleTag = document.getElementById('theoryToggleTag');
@@ -1126,6 +1138,7 @@
       const rulesOrbit = document.getElementById('rulesOrbit');
       const rulesStellar = document.getElementById('rulesStellar');
       const rulesHistory = document.getElementById('rulesHistory');
+      const rulesPlume = document.getElementById('rulesPlume');
       const wolframRuleTitle = document.getElementById('wolframRuleTitle');
       const bhScenarioDesc = document.getElementById('bhScenarioDesc');
       const bhTimeScaleNote = document.getElementById('bhTimeScaleNote');
@@ -1206,6 +1219,10 @@
       const historyEventSelect = document.getElementById('historyEventSelect');
       const historyPlanetSelect = document.getElementById('historyPlanetSelect');
       const historyViewBtn = document.getElementById('historyViewBtn');
+      const plumeSpecificControls = document.getElementById('plumeSpecificControls');
+      const plumePowerSelect = document.getElementById('plumePowerSelect');
+      const plumeWindSelect = document.getElementById('plumeWindSelect');
+      const plumePlanetSelect = document.getElementById('plumePlanetSelect');
 
       const toastEl = document.getElementById('toast');
 
@@ -3381,6 +3398,8 @@
           for (let i = 0; i < 110; i++) { const a = i * 2.399 + historySim.ticks * .013, travel = shockR * (.22 + (i % 10) / 12), wobble = Math.sin(historySim.ticks * .12 + i) * 9; const x = cx + Math.cos(a) * travel, y = cy + Math.sin(a) * travel + wobble; const alpha = Math.max(0, .48 - travel / Math.max(1, maxR) * .36); ctx.fillStyle = `rgba(255,${170 + i % 65},90,${alpha})`; ctx.beginPath(); ctx.arc(x, y, 1 + i % 3, 0, Math.PI * 2); ctx.fill(); }
           // Cota móvel do raio, ligada ao anel externo.
           const rx = cx + shockR * .72, ry = cy + shockR * .72; ctx.strokeStyle = '#fde68a'; ctx.setLineDash([5,5]); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(rx, ry); ctx.stroke(); ctx.setLineDash([]); drawTag(`RAIO RELATIVO  ${Math.round(p * 100)}%`, Math.min(width - 195, rx + 10), Math.min(height - 22, ry));
+          drawTag('1  expansão rápida: ar comprimido', Math.max(18, cx - 120), Math.max(172, cy - 42), '#fef3c7');
+          drawTag('2  onda de choque se propaga', Math.min(width - 230, cx + shockR * .35), Math.max(150, cy + shockR * .42), '#fed7aa');
           ctx.fillStyle='rgba(7,12,27,.9)';ctx.beginPath();ctx.roundRect(20,height-88,Math.min(525,width-40),63,14);ctx.fill();ctx.fillStyle='#fde68a';ctx.font='800 15px system-ui, sans-serif';ctx.fillText('VISTA SUPERIOR · FRENTE DE PRESSÃO (CONCEITUAL)',38,height-60);ctx.fillStyle='#cbd5e1';ctx.font='13px system-ui, sans-serif';ctx.fillText('A cota acompanha o anel; não representa distância real.',38,height-39);
         } else {
           const horizon=height*.76, sky=ctx.createLinearGradient(0,0,0,horizon);sky.addColorStop(0,'#050816');sky.addColorStop(.48,'#1d314c');sky.addColorStop(1,'#a8582c');ctx.fillStyle=sky;ctx.fillRect(0,0,width,horizon);ctx.fillStyle='#182632';ctx.fillRect(0,horizon,width,height-horizon);
@@ -3392,10 +3411,39 @@
           const r=p*Math.min(width*.41,390);ctx.strokeStyle='rgba(255,203,112,.8)';ctx.shadowColor='#fb923c';ctx.shadowBlur=13;ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(cx,horizon,r,r*.15,0,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;
           // Cota vertical móvel: o cursor acompanha o topo da nuvem.
           const rulerX=Math.min(width-44,cx+cloudW*.58), topY=Math.max(25,cloudY+18);ctx.strokeStyle='rgba(226,232,240,.72)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(rulerX,horizon);ctx.lineTo(rulerX,topY);ctx.stroke();for(let i=0;i<=5;i++){const yy=horizon-(horizon-topY)*i/5;ctx.beginPath();ctx.moveTo(rulerX-6,yy);ctx.lineTo(rulerX+7,yy);ctx.stroke();}ctx.fillStyle='#fde68a';ctx.font='800 12px system-ui, sans-serif';ctx.fillText(`ALTURA RELATIVA ${Math.round(p*100)}%`,Math.max(12,rulerX-150),topY-10);
+          drawTag('3  gás quente sobe: empuxo', Math.max(15,cx-cloudW*.7), Math.max(170,ground-visualH*.58), '#fef3c7');
+          drawTag('4  ar ambiente é arrastado e resfria a pluma', Math.min(width-330,cx+cloudW*.3), Math.max(135,topY+38), '#bae6fd');
           ctx.fillStyle='rgba(7,12,27,.9)';ctx.beginPath();ctx.roundRect(20,20,Math.min(520,width-40),73,14);ctx.fill();ctx.fillStyle='#fde68a';ctx.font='800 15px system-ui, sans-serif';ctx.fillText('CORTE LATERAL · NUVEM E ATMOSFERA',38,47);ctx.fillStyle='#cbd5e1';ctx.font='13px system-ui, sans-serif';ctx.fillText(`Cota móvel: em ${planet.name}, a gravidade altera a ascensão visual da coluna.`,38,70);
         }
         const cardW=Math.min(450,width-40),cardX=20,cardY=historySim.view==='top'?20:108;ctx.fillStyle='rgba(5,8,22,.9)';ctx.strokeStyle=`${event.tone}88`;ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(cardX,cardY,cardW,96,15);ctx.fill();ctx.stroke();ctx.fillStyle='#fff7ed';ctx.font='800 21px system-ui, sans-serif';ctx.fillText(`${event.name} · ${event.year}`,cardX+18,cardY+31);ctx.fillStyle=event.tone;ctx.font='800 12px system-ui, sans-serif';ctx.fillText('REGISTRO HISTÓRICO · SIMULAÇÃO CONCEITUAL',cardX+18,cardY+53);ctx.fillStyle='#cbd5e1';ctx.font='13px system-ui, sans-serif';const wr=event.note.split(' ');let line='',yy=cardY+76;for(const word of wr){if(ctx.measureText(`${line} ${word}`).width>cardW-34){ctx.fillText(line,cardX+18,yy);line=word;yy+=15;}else line+=`${line?' ':''}${word}`;}ctx.fillText(line,cardX+18,yy);
         ctx.fillStyle='rgba(5,8,22,.88)';ctx.beginPath();ctx.roundRect(width-196,20,176,54,14);ctx.fill();ctx.fillStyle='#f8fafc';ctx.font='800 12px system-ui, sans-serif';ctx.fillText('LINHA DO TEMPO',width-178,43);ctx.fillStyle='#fbbf24';ctx.font='800 15px system-ui, sans-serif';ctx.fillText(`${Math.round(p*100)}%`,width-178,63);
+      }
+
+      // MÓDULO 12: PLUMA TÉRMICA IDEAL — modelo MTT/Briggs simplificado.
+      const PLUME_WORLDS = { earth:{name:'Terra',g:9.81,rho:1.225,temp:288,calibrated:true}, mars:{name:'Marte',g:3.71,rho:.020,temp:210,calibrated:false}, moon:{name:'Lua',g:1.62,rho:0,temp:250,calibrated:false} };
+      const plumeSim = { power:5, wind:3, planet:'earth', t:0, zoom:1 };
+      function plumePhysics() {
+        const world=PLUME_WORLDS[plumeSim.planet], cp=1005, q=plumeSim.power*1e6;
+        if (!world.calibrated) return { world, buoyancy:null, rise:null, alpha:.12 };
+        const buoyancy=world.g*q/(Math.PI*cp*world.rho*world.temp);
+        const rise=38.71*Math.pow(buoyancy,.6)/plumeSim.wind;
+        return {world, buoyancy, rise, alpha:.12};
+      }
+      function resetPlume(){plumeSim.t=0;plumeSim.zoom=1;}
+      function stepPlume(){plumeSim.t=Math.min(1,plumeSim.t+.008);measuredSteps++;}
+      function renderPlume(width,height){
+        const m=plumePhysics(), world=m.world, p=plumeSim.t, cx=width*.46, ground=height*.81;
+        const sky=ctx.createLinearGradient(0,0,0,ground);sky.addColorStop(0,'#07152a');sky.addColorStop(.58,'#255070');sky.addColorStop(1,'#b66b3b');ctx.fillStyle=sky;ctx.fillRect(0,0,width,ground);ctx.fillStyle='#1d2d30';ctx.fillRect(0,ground,width,height-ground);
+        const heightM=m.rise||0, visualH=(m.rise?Math.min(height*.64,95+Math.log10(m.rise+1)*115):height*.45)*(0.25+p*.75)*plumeSim.zoom, baseW=28+plumeSim.power*2.4, topY=ground-visualH;
+        const gradient=ctx.createRadialGradient(cx,ground-10,3,cx,ground-10,baseW*3);gradient.addColorStop(0,'rgba(255,247,180,.95)');gradient.addColorStop(.24,'rgba(251,146,60,.78)');gradient.addColorStop(1,'rgba(251,146,60,0)');ctx.fillStyle=gradient;ctx.beginPath();ctx.ellipse(cx,ground,baseW*2.7,baseW*.43,0,0,Math.PI*2);ctx.fill();
+        // Pacotes de ar quente: posição e raio obedecem à expansão r≈6αz/5 do modelo MTT.
+        for(let i=0;i<150;i++){const s=(i*37%149)/149, z=s*visualH, r=Math.max(baseW*.22,(6*m.alpha/5)*z*.7), drift=plumeSim.wind*s*s*12, wobble=Math.sin(i*2.33+plumeSim.t*26)*r*.7;const x=cx+drift+wobble,y=ground-z;const a=(.035+.14*(1-s))*Math.min(1,p*3);ctx.fillStyle=`rgba(${Math.round(255-70*s)},${Math.round(160-70*s)},${Math.round(82-38*s)},${a})`;ctx.beginPath();ctx.arc(x,y,2+r*(.04+(i%5)*.018),0,Math.PI*2);ctx.fill();}
+        // Medidor físico: na Terra, metros do modelo; em outros mundos, apenas marcador visual.
+        const rx=Math.min(width-55,cx+visualH*.35), capY=Math.max(32,topY);ctx.strokeStyle='rgba(226,232,240,.8)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(rx,ground);ctx.lineTo(rx,capY);ctx.stroke();for(let i=0;i<=5;i++){const y=ground-(ground-capY)*i/5;ctx.beginPath();ctx.moveTo(rx-6,y);ctx.lineTo(rx+7,y);ctx.stroke();}
+        ctx.fillStyle='#fde68a';ctx.font='800 12px system-ui,sans-serif';ctx.fillText(m.rise?`Δh ≈ ${Math.round(m.rise)} m`:'ALTURA: visual não calibrada',Math.max(12,rx-120),capY-10);
+        const panelW=Math.min(465,width-40);ctx.fillStyle='rgba(5,10,22,.9)';ctx.beginPath();ctx.roundRect(20,20,panelW,137,16);ctx.fill();ctx.strokeStyle='rgba(125,211,252,.45)';ctx.stroke();ctx.fillStyle='#f8fafc';ctx.font='800 20px system-ui,sans-serif';ctx.fillText('Pluma térmica ideal',38,50);ctx.fillStyle='#a5f3fc';ctx.font='700 13px system-ui,sans-serif';ctx.fillText(`Fonte: ${plumeSim.power} MW  •  Vento: ${plumeSim.wind} m/s  •  ${world.name}`,38,75);
+        if(m.rise){ctx.fillStyle='#fef3c7';ctx.fillText(`F_b = ${m.buoyancy.toFixed(2)} m⁴/s³   |   Δh = ${m.rise.toFixed(0)} m`,38,101);ctx.fillStyle='#cbd5e1';ctx.font='12px system-ui,sans-serif';ctx.fillText('Boussinesq + entranhamento α = 0,12 + vento uniforme.',38,126);}else{ctx.fillStyle='#fbbf24';ctx.fillText('Extrapolação visual: a correlação exibida não é calibrada aqui.',38,101);ctx.fillStyle='#cbd5e1';ctx.font='12px system-ui,sans-serif';ctx.fillText('Lua não possui atmosfera; Marte exige outro modelo de escoamento.',38,126);}
+        ctx.fillStyle='rgba(5,10,22,.88)';ctx.beginPath();ctx.roundRect(20,height-76,Math.min(560,width-40),52,14);ctx.fill();ctx.fillStyle='#e2e8f0';ctx.font='13px system-ui,sans-serif';ctx.fillText('Hipóteses: fonte contínua • atmosfera uniforme • terreno plano • vento constante.',38,height-45);
       }
 
       function switchModule(moduleName) {
@@ -3414,6 +3462,7 @@
         const isOrbit = activeModule === 'orbit';
         const isStellar = activeModule === 'stellar';
         const isHistory = activeModule === 'history';
+        const isPlume = activeModule === 'plume';
 
         tabLangton.classList.toggle('active', isLangton);
         tabLangton.setAttribute('aria-selected', String(isLangton));
@@ -3437,6 +3486,8 @@
         tabStellar.setAttribute('aria-selected', String(isStellar));
         tabHistory.classList.toggle('active', isHistory);
         tabHistory.setAttribute('aria-selected', String(isHistory));
+        tabPlume.classList.toggle('active', isPlume);
+        tabPlume.setAttribute('aria-selected', String(isPlume));
 
         rulesLangton.classList.toggle('hidden', !isLangton);
         rulesSierpinski.classList.toggle('hidden', !isSierpinski);
@@ -3449,6 +3500,7 @@
         rulesOrbit.classList.toggle('hidden', !isOrbit);
         rulesStellar.classList.toggle('hidden', !isStellar);
         rulesHistory.classList.toggle('hidden', !isHistory);
+        rulesPlume.classList.toggle('hidden', !isPlume);
 
         langtonSpecificControls.classList.toggle('hidden', !isLangton);
         sierpinskiSpecificControls.classList.toggle('hidden', !isSierpinski);
@@ -3461,6 +3513,7 @@
         orbitSpecificControls.classList.toggle('hidden', !isOrbit);
         stellarSpecificControls.classList.toggle('hidden', !isStellar);
         historySpecificControls.classList.toggle('hidden', !isHistory);
+        plumeSpecificControls.classList.toggle('hidden', !isPlume);
 
         if (isLangton) {
           theorySummaryTitle.textContent = '📖 Formiga de Langton (1986)';
@@ -3511,11 +3564,16 @@
           stat1Label.textContent = 'Massa relativa';
           stat2Label.textContent = 'Núcleo';
           if (targetStepsPerSec > 30) setTargetSpeed(12);
-        } else {
+        } else if (isHistory) {
           theorySummaryTitle.textContent = '📖 História, Atmosfera & Ondas de Pressão';
           stat1Label.textContent = 'Evento';
           stat2Label.textContent = 'Fase';
           if (targetStepsPerSec > 30) setTargetSpeed(12);
+        } else {
+          theorySummaryTitle.textContent = '📖 Empuxo, Arraste de Ar & Plumas';
+          stat1Label.textContent = 'Altura Δh';
+          stat2Label.textContent = 'Fluxo Fᵦ';
+          if (targetStepsPerSec > 30) setTargetSpeed(18);
         }
 
         updateZoomLabel();
@@ -3538,8 +3596,8 @@
           zoomLabelEl.textContent = `${gravity.camera.zoom.toFixed(1)}x`;
         } else if (activeModule === 'blackhole') {
           zoomLabelEl.textContent = `${blackHole.camera.zoom.toFixed(1)}x`;
-        } else if (activeModule === 'waves' || activeModule === 'orbit' || activeModule === 'stellar' || activeModule === 'history') {
-          const zoom = activeModule === 'waves' ? waves.zoom : activeModule === 'orbit' ? orbit.zoom : activeModule === 'stellar' ? stellar.zoom : historySim.zoom;
+        } else if (activeModule === 'waves' || activeModule === 'orbit' || activeModule === 'stellar' || activeModule === 'history' || activeModule === 'plume') {
+          const zoom = activeModule === 'waves' ? waves.zoom : activeModule === 'orbit' ? orbit.zoom : activeModule === 'stellar' ? stellar.zoom : activeModule === 'history' ? historySim.zoom : plumeSim.zoom;
           zoomLabelEl.textContent = `${zoom.toFixed(1)}x`;
         } else {
           zoomLabelEl.textContent = `${sandpile.camera.cellSize}px`;
@@ -3590,9 +3648,13 @@
           const item = STELLAR_OBJECTS[stellar.object];
           stat1Value.textContent = item.mass;
           stat2Value.textContent = item.fusion ? 'Fusão ativa' : 'Não acende';
-        } else {
+        } else if (activeModule === 'history') {
           stat1Value.textContent = HISTORY_EVENTS[historySim.event].name;
           stat2Value.textContent = historySim.progress >= 1 ? 'Completa' : `${Math.round(historySim.progress * 100)}%`;
+        } else {
+          const m = plumePhysics();
+          stat1Value.textContent = m.rise ? `${Math.round(m.rise)} m` : 'Visual';
+          stat2Value.textContent = m.buoyancy ? `${m.buoyancy.toFixed(1)} m⁴/s³` : '—';
         }
 
         actualSpeedCounterEl.textContent = isRunning
@@ -3665,6 +3727,8 @@
           stellar.zoom = Math.max(.65, Math.min(2.2, stellar.zoom * factor));
         } else if (activeModule === 'history') {
           historySim.zoom = Math.max(.65, Math.min(2.2, historySim.zoom * factor));
+        } else if (activeModule === 'plume') {
+          plumeSim.zoom = Math.max(.65, Math.min(2.2, plumeSim.zoom * factor));
         } else if (activeModule === 'gravity') {
           const cam = gravity.camera;
           const newZoom = Math.max(cam.minZoom, Math.min(cam.maxZoom, cam.zoom * factor));
@@ -3800,8 +3864,10 @@
           renderOrbit(width, height);
         } else if (activeModule === 'stellar') {
           renderStellar(width, height);
-        } else {
+        } else if (activeModule === 'history') {
           renderHistory(width, height);
+        } else {
+          renderPlume(width, height);
         }
       }
 
@@ -3814,7 +3880,7 @@
           const stepsToRun = Math.floor(stepAccumulator);
           if (stepsToRun > 0) {
             stepAccumulator -= stepsToRun;
-            const maxStepsPerFrame = activeModule === 'waves' ? 5 : activeModule === 'orbit' ? 4 : (activeModule === 'stellar' || activeModule === 'history') ? 3 : 2500;
+            const maxStepsPerFrame = activeModule === 'waves' ? 5 : activeModule === 'orbit' ? 4 : (activeModule === 'stellar' || activeModule === 'history' || activeModule === 'plume') ? 3 : 2500;
             const actualBatch = Math.min(stepsToRun, maxStepsPerFrame);
 
             if (activeModule === 'langton') {
@@ -3837,8 +3903,10 @@
               for (let i = 0; i < actualBatch; i++) stepOrbit();
             } else if (activeModule === 'stellar') {
               for (let i = 0; i < actualBatch; i++) stepStellar();
-            } else {
+            } else if (activeModule === 'history') {
               for (let i = 0; i < actualBatch; i++) stepHistory();
+            } else {
+              for (let i = 0; i < actualBatch; i++) stepPlume();
             }
           }
         }
@@ -3867,6 +3935,7 @@
       tabOrbit.addEventListener('click', () => switchModule('orbit'));
       tabStellar.addEventListener('click', () => switchModule('stellar'));
       tabHistory.addEventListener('click', () => switchModule('history'));
+      tabPlume.addEventListener('click', () => switchModule('plume'));
 
       playPauseBtn.addEventListener('click', () => {
         setRunning(!isRunning);
@@ -3884,7 +3953,8 @@
         else if (activeModule === 'waves') stepWaves();
         else if (activeModule === 'orbit') stepOrbit();
         else if (activeModule === 'stellar') stepStellar();
-        else stepHistory();
+        else if (activeModule === 'history') stepHistory();
+        else stepPlume();
         updateHUD();
         render();
       });
@@ -3921,9 +3991,12 @@
         } else if (activeModule === 'stellar') {
           resetStellar();
           showToast('Comparação reiniciada');
-        } else {
+        } else if (activeModule === 'history') {
           resetHistory();
           showToast('Linha do tempo reiniciada');
+        } else {
+          resetPlume();
+          showToast('Pluma térmica reiniciada');
         }
         updateZoomLabel();
         updateHUD();
@@ -3981,6 +4054,10 @@
           historySim.zoom = 1;
           updateZoomLabel();
           showToast('Enquadramento restaurado');
+        } else if (activeModule === 'plume') {
+          plumeSim.zoom = 1;
+          updateZoomLabel();
+          showToast('Enquadramento restaurado');
         } else {
           sandpile.camera.x = 0.5;
           sandpile.camera.y = 0.5;
@@ -4011,6 +4088,8 @@
                           ? (targetStepsPerSec === 1 ? 'pulso/s' : 'pulsos/s')
                           : activeModule === 'history'
                             ? (targetStepsPerSec === 1 ? 'fase/s' : 'fases/s')
+                            : activeModule === 'plume'
+                              ? (targetStepsPerSec === 1 ? 'passo/s' : 'passos/s')
                         : (targetStepsPerSec === 1 ? 'grão/s' : 'grãos/s');
         targetSpeedLabel.textContent = `${targetStepsPerSec.toLocaleString('pt-BR')} ${unit}`;
         speedSlider.value = speedToSlider(targetStepsPerSec);
@@ -4179,6 +4258,8 @@
       historyEventSelect.addEventListener('change', (e) => { historySim.event = e.target.value; resetHistory(); updateZoomLabel(); updateHUD(); render(); showToast(`Evento selecionado: ${HISTORY_EVENTS[historySim.event].name}`); });
       historyPlanetSelect.addEventListener('change', (e) => { historySim.planet = e.target.value; render(); showToast(`Comparação atmosférica: ${HISTORY_GRAVITY[historySim.planet].name}`); });
       historyViewBtn.addEventListener('click', () => { historySim.view = historySim.view === 'top' ? 'side' : 'top'; historyViewBtn.textContent = historySim.view === 'top' ? '↔ Corte lateral' : '◉ Vista superior'; render(); });
+      function updatePlumeInputs(){ plumeSim.power=Number(plumePowerSelect.value); plumeSim.wind=Number(plumeWindSelect.value); plumeSim.planet=plumePlanetSelect.value; resetPlume(); updateZoomLabel(); updateHUD(); render(); }
+      plumePowerSelect.addEventListener('change', updatePlumeInputs); plumeWindSelect.addEventListener('change', updatePlumeInputs); plumePlanetSelect.addEventListener('change', updatePlumeInputs);
 
       // Controles Módulo 5 (Gravidade & Órbitas)
       gravityPresetSelect.addEventListener('change', (e) => {
@@ -4329,7 +4410,7 @@
           render();
           return;
         }
-        if (activeModule === 'waves' || activeModule === 'orbit' || activeModule === 'stellar' || activeModule === 'history') {
+        if (activeModule === 'waves' || activeModule === 'orbit' || activeModule === 'stellar' || activeModule === 'history' || activeModule === 'plume') {
           render();
           return;
         }
@@ -4455,7 +4536,7 @@
             render();
             return;
           }
-          if (activeModule === 'waves' || activeModule === 'orbit' || activeModule === 'stellar' || activeModule === 'history') {
+          if (activeModule === 'waves' || activeModule === 'orbit' || activeModule === 'stellar' || activeModule === 'history' || activeModule === 'plume') {
             render();
             return;
           }
@@ -4557,7 +4638,8 @@
           else if (activeModule === 'waves') stepWaves();
           else if (activeModule === 'orbit') stepOrbit();
           else if (activeModule === 'stellar') stepStellar();
-          else stepHistory();
+          else if (activeModule === 'history') stepHistory();
+          else stepPlume();
           updateHUD();
           render();
         } else if (e.key === '+' || e.key === '=') {
@@ -5011,6 +5093,7 @@
       resetOrbit();
       resetStellar();
       resetHistory();
+      resetPlume();
       setTargetSpeed(10);
       updateZoomLabel();
       resizeCanvas();

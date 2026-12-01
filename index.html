@@ -1042,6 +1042,7 @@
         <select id="wavesPlanetSelect" class="select-control" aria-label="Planeta e gravidade da água">
           <option value="earth">🌍 Terra - gravidade normal</option><option value="moon">🌙 Lua - ondas lentas</option><option value="mars">🔴 Marte - gravidade menor</option><option value="jupiter">🟠 Júpiter - ondas rápidas</option>
         </select>
+        <button id="wavesViewBtn" class="btn" title="Alternar entre vista superior e corte lateral">↔ Corte lateral</button>
         <button id="wavesRainBtn" class="btn">🌧️ Chuva</button>
         <button id="wavesCalmBtn" class="btn">Água calma</button>
       </div>
@@ -1157,6 +1158,7 @@
       const wavesPlanetSelect = document.getElementById('wavesPlanetSelect');
       const wavesRainBtn = document.getElementById('wavesRainBtn');
       const wavesCalmBtn = document.getElementById('wavesCalmBtn');
+      const wavesViewBtn = document.getElementById('wavesViewBtn');
       const orbitSpecificControls = document.getElementById('orbitSpecificControls');
       const orbitPlanetSelect = document.getElementById('orbitPlanetSelect');
       const orbitResetBtn = document.getElementById('orbitResetBtn');
@@ -3098,11 +3100,12 @@
       // MÓDULO 8: ONDAS NA ÁGUA - EQUAÇÃO DE ONDAS DISCRETA
       // ========================================================================
       const PLANET_GRAVITY = { earth: 1, moon: .36, mars: .62, jupiter: 2.25 };
-      const waves = { cols: 160, rows: 96, height: null, previous: null, next: null, planet: 'earth', disturbances: 0, ripples: [], visual: document.createElement('canvas'), image: null, zoom: 1 };
-      function resetWaves() { const n = waves.cols * waves.rows; waves.height = new Float32Array(n); waves.previous = new Float32Array(n); waves.next = new Float32Array(n); waves.disturbances = 0; waves.ripples = []; waves.zoom = 1; waves.visual.width = waves.cols; waves.visual.height = waves.rows; waves.image = waves.visual.getContext('2d').createImageData(waves.cols, waves.rows); }
+      const waves = { cols: 160, rows: 96, height: null, previous: null, next: null, planet: 'earth', disturbances: 0, ripples: [], visual: document.createElement('canvas'), image: null, zoom: 1, view: 'surface', crossRow: 48 };
+      function resetWaves() { const n = waves.cols * waves.rows; waves.height = new Float32Array(n); waves.previous = new Float32Array(n); waves.next = new Float32Array(n); waves.disturbances = 0; waves.ripples = []; waves.zoom = 1; waves.crossRow = Math.floor(waves.rows / 2); waves.visual.width = waves.cols; waves.visual.height = waves.rows; waves.image = waves.visual.getContext('2d').createImageData(waves.cols, waves.rows); }
       function dropStone(clientX, clientY, strength = 1) {
         const worldX = (clientX - window.innerWidth / 2) / waves.zoom + window.innerWidth / 2, worldY = (clientY - window.innerHeight / 2) / waves.zoom + window.innerHeight / 2;
         const x = Math.floor(worldX / window.innerWidth * waves.cols), y = Math.floor(worldY / window.innerHeight * waves.rows), radius = Math.max(2, Math.round(2 + strength * 3));
+        waves.crossRow = Math.max(1, Math.min(waves.rows - 2, y));
         for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
           const px = x + dx, py = y + dy, d = Math.hypot(dx, dy);
           if (px > 1 && py > 1 && px < waves.cols - 2 && py < waves.rows - 2 && d <= radius) waves.height[py * waves.cols + px] += Math.cos(d / radius * Math.PI / 2) * strength * 1.5;
@@ -3123,6 +3126,7 @@
         waves.ripples = waves.ripples.filter((ripple) => ripple.age < 42);
       }
       function renderWaves(width, height) {
+        if (waves.view === 'cross') { renderWavesCrossSection(width, height); return; }
         if (!waves.image) resetWaves();
         const pixels = waves.image.data, cols = waves.cols, rows = waves.rows;
         for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
@@ -3152,6 +3156,27 @@
           ctx.fillStyle = '#7dd3fc'; ctx.font = '13px system-ui, sans-serif'; ctx.fillText('Arraste para causar um impacto maior', width / 2, height / 2 + 18); ctx.textAlign = 'left';
         }
         const vignette = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * .18, width / 2, height / 2, Math.max(width, height) * .76); vignette.addColorStop(.55, 'rgba(0,0,0,0)'); vignette.addColorStop(1, 'rgba(0,10,28,.5)'); ctx.fillStyle = vignette; ctx.fillRect(0, 0, width, height);
+      }
+
+      function renderWavesCrossSection(width, height) {
+        const sky = ctx.createLinearGradient(0, 0, 0, height); sky.addColorStop(0, '#071b38'); sky.addColorStop(.5, '#164f72'); sky.addColorStop(1, '#04223b'); ctx.fillStyle = sky; ctx.fillRect(0, 0, width, height);
+        const margin = Math.max(55, width * .07), baseline = height * .55, amplitude = Math.min(height * .30, 175);
+        // Linhas de referência tornam a amplitude e o amortecimento legíveis.
+        ctx.strokeStyle = 'rgba(186,230,253,.28)'; ctx.lineWidth = 1; ctx.setLineDash([7,7]); ctx.beginPath(); ctx.moveTo(margin, baseline); ctx.lineTo(width - margin, baseline); ctx.stroke(); ctx.setLineDash([]);
+        for (let i = 1; i <= 3; i++) { const y = baseline - i * amplitude / 3; ctx.strokeStyle = 'rgba(148,163,184,.12)'; ctx.beginPath(); ctx.moveTo(margin, y); ctx.lineTo(width - margin, y); ctx.stroke(); }
+        const row = waves.crossRow;
+        ctx.beginPath();
+        for (let x = 0; x < waves.cols; x++) { const sx = margin + x / (waves.cols - 1) * (width - margin * 2), sy = baseline - waves.height[row * waves.cols + x] * amplitude; x ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }
+        ctx.lineTo(width - margin, height); ctx.lineTo(margin, height); ctx.closePath();
+        const water = ctx.createLinearGradient(0, baseline - amplitude, 0, height); water.addColorStop(0, 'rgba(103,232,249,.9)'); water.addColorStop(.32, 'rgba(14,165,233,.83)'); water.addColorStop(1, 'rgba(2,55,95,.96)'); ctx.fillStyle = water; ctx.fill();
+        ctx.beginPath();
+        for (let x = 0; x < waves.cols; x++) { const sx = margin + x / (waves.cols - 1) * (width - margin * 2), sy = baseline - waves.height[row * waves.cols + x] * amplitude; x ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }
+        ctx.strokeStyle = '#e0f2fe'; ctx.shadowColor = '#67e8f9'; ctx.shadowBlur = 12; ctx.lineWidth = 3; ctx.stroke(); ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(3,18,38,.82)'; ctx.beginPath(); ctx.roundRect(22, 22, 470, 82, 14); ctx.fill();
+        ctx.fillStyle = '#f8fafc'; ctx.font = '800 19px system-ui, sans-serif'; ctx.fillText('Corte lateral da água', 40, 52);
+        ctx.fillStyle = '#a5f3fc'; ctx.font = '13px system-ui, sans-serif'; ctx.fillText('Linha clara = superfície • distância da linha tracejada = altura da onda', 40, 76);
+        ctx.fillStyle = '#bae6fd'; ctx.font = '12px system-ui, sans-serif'; ctx.fillText('A onda perde energia e diminui enquanto se afasta do impacto.', 40, 94);
+        ctx.fillStyle = '#cbd5e1'; ctx.font = '12px system-ui, sans-serif'; ctx.fillText('nível da água em repouso', margin + 8, baseline - 9);
       }
 
       // ========================================================================
@@ -3886,6 +3911,13 @@
 
       // Controles Módulo 8 (Ondas na Água)
       wavesPlanetSelect.addEventListener('change', (e) => { waves.planet = e.target.value; resetWaves(); updateHUD(); render(); showToast(`Gravidade de ${e.target.options[e.target.selectedIndex].text.split(' ')[1]} aplicada à água`); });
+      wavesViewBtn.addEventListener('click', () => {
+        waves.view = waves.view === 'surface' ? 'cross' : 'surface';
+        wavesViewBtn.textContent = waves.view === 'cross' ? '◉ Vista superior' : '↔ Corte lateral';
+        wavesViewBtn.classList.toggle('active', waves.view === 'cross');
+        render();
+        showToast(waves.view === 'cross' ? 'Corte lateral: acompanhe altura e amortecimento' : 'Vista superior: acompanhe a propagação');
+      });
       wavesRainBtn.addEventListener('click', () => { for (let i = 0; i < 28; i++) dropStone(Math.random() * window.innerWidth, 95 + Math.random() * (window.innerHeight - 190), .22); updateHUD(); render(); showToast('Chuva iniciada: observe as interferências'); });
       wavesCalmBtn.addEventListener('click', () => { resetWaves(); updateHUD(); render(); showToast('Água calma'); });
 

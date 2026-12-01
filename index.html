@@ -798,6 +798,7 @@
         <button id="tabWaves" class="tab-btn" role="tab" aria-selected="false">🌊 Ondas na Água</button>
         <button id="tabOrbit" class="tab-btn" role="tab" aria-selected="false">🚀 Lançamento Orbital</button>
         <button id="tabStellar" class="tab-btn" role="tab" aria-selected="false">🌟 Planetas & Estrelas</button>
+        <button id="tabHistory" class="tab-btn" role="tab" aria-selected="false">🕊️ História & Ondas</button>
       </nav>
 
       <!-- Caixa Retrátil de Teoria e Regras -->
@@ -892,6 +893,12 @@
             <p>• <strong>Compare:</strong> escolha Terra, Júpiter, anã marrom ou Sol. As setas mostram a gravidade comprimindo o material em direção ao núcleo.</p>
             <p>• <strong>Ideia central:</strong> planetas e anãs marrons não mantêm no núcleo a pressão e a temperatura necessárias para a fusão do hidrogênio. O Sol, por sua massa, consegue sustentar essa reação e brilha.</p>
             <div class="theory-credit"><strong>Base científica:</strong> estrelas são mantidas em equilíbrio entre a gravidade, que comprime, e a pressão do gás aquecido pela fusão, que empurra para fora. A visualização é qualitativa — feita para tornar essa diferença visível.</div>
+          </div>
+
+          <div id="rulesHistory" class="hidden">
+            <p>• <strong>Laboratório histórico:</strong> selecione um evento histórico e inicie a animação. A vista superior mostra a frente de pressão como anéis; o corte mostra a ascensão da nuvem.</p>
+            <p>• <strong>Comparação planetária:</strong> o seletor altera apenas a leitura visual da gravidade: em menor gravidade, a coluna ascende mais devagar e se espalha de forma diferente.</p>
+            <div class="theory-credit"><strong>Nota educativa:</strong> é uma representação conceitual de história e fenômenos de ondas. Não apresenta mapas, raios, rendimentos ou parâmetros para reproduzir armamentos. O foco é a escala humana, as consequências e a ciência da atmosfera.</div>
           </div>
         </div>
       </div>
@@ -1067,6 +1074,18 @@
         </select>
         <button id="stellarPulseBtn" class="btn active" title="Pausar ou ativar a pulsação visual do núcleo">✦ Núcleo pulsando</button>
       </div>
+      <div id="historySpecificControls" class="control-group hidden">
+        <select id="historyEventSelect" class="select-control" aria-label="Evento histórico">
+          <option value="trinity">Trinity — teste, 1945</option>
+          <option value="hiroshima">Hiroshima — 1945</option>
+          <option value="nagasaki">Nagasaki — 1945</option>
+          <option value="tsar">Tsar Bomba — teste, 1961</option>
+        </select>
+        <select id="historyPlanetSelect" class="select-control" aria-label="Gravidade para comparação conceitual">
+          <option value="earth">🌍 Terra</option><option value="mars">🔴 Marte</option><option value="moon">🌙 Lua</option>
+        </select>
+        <button id="historyViewBtn" class="btn">↔ Corte lateral</button>
+      </div>
     </div>
   </footer>
 
@@ -1089,6 +1108,7 @@
       const tabWaves = document.getElementById('tabWaves');
       const tabOrbit = document.getElementById('tabOrbit');
       const tabStellar = document.getElementById('tabStellar');
+      const tabHistory = document.getElementById('tabHistory');
 
       const theoryToggleBtn = document.getElementById('theoryToggleBtn');
       const theoryToggleTag = document.getElementById('theoryToggleTag');
@@ -1105,6 +1125,7 @@
       const rulesWaves = document.getElementById('rulesWaves');
       const rulesOrbit = document.getElementById('rulesOrbit');
       const rulesStellar = document.getElementById('rulesStellar');
+      const rulesHistory = document.getElementById('rulesHistory');
       const wolframRuleTitle = document.getElementById('wolframRuleTitle');
       const bhScenarioDesc = document.getElementById('bhScenarioDesc');
       const bhTimeScaleNote = document.getElementById('bhTimeScaleNote');
@@ -1181,12 +1202,16 @@
       const stellarSpecificControls = document.getElementById('stellarSpecificControls');
       const stellarObjectSelect = document.getElementById('stellarObjectSelect');
       const stellarPulseBtn = document.getElementById('stellarPulseBtn');
+      const historySpecificControls = document.getElementById('historySpecificControls');
+      const historyEventSelect = document.getElementById('historyEventSelect');
+      const historyPlanetSelect = document.getElementById('historyPlanetSelect');
+      const historyViewBtn = document.getElementById('historyViewBtn');
 
       const toastEl = document.getElementById('toast');
 
       // Ilustrações locais: carregadas uma vez e usadas como camada visual sobre os modelos científicos.
       const ASSET_IMAGES = {};
-      for (const [key, path] of Object.entries({ earth: 'assets/earth.png', moon: 'assets/moon.png', mars: 'assets/mars.png', jupiter: 'assets/jupiter.png', ant: 'assets/langton-ant.png', blackHole: 'assets/black-hole-accretion.png', sun: 'assets/sun.png', brownDwarf: 'assets/brown-dwarf.png' })) {
+      for (const [key, path] of Object.entries({ earth: 'assets/earth.png', moon: 'assets/moon.png', mars: 'assets/mars.png', jupiter: 'assets/jupiter.png', ant: 'assets/langton-ant.png', blackHole: 'assets/black-hole-accretion.png', sun: 'assets/sun.png', brownDwarf: 'assets/brown-dwarf.png', mushroom: 'assets/historical-mushroom-cloud.png' })) {
         const image = new Image();
         image.src = path;
         image.onload = () => render();
@@ -3325,6 +3350,40 @@
         ctx.fillStyle = item.fusion ? '#fef08a' : '#e2e8f0'; ctx.font = '900 16px system-ui, sans-serif'; ctx.fillText(item.fusion ? '✦ FUSÃO ATIVA: ENERGIA SAI' : '× FUSÃO NÃO SUSTENTADA', sx + 16, sy + 33);
       }
 
+      // ========================================================================
+      // MÓDULO 11: HISTÓRIA & ONDAS — LEITURA CONCEITUAL, NÃO BALÍSTICA
+      // ========================================================================
+      const HISTORY_EVENTS = {
+        trinity: { name: 'Trinity', year: 'Teste de 1945', tone: '#fbbf24', note: 'O primeiro teste nuclear da história abriu uma nova era científica e política.' },
+        hiroshima: { name: 'Hiroshima', year: '1945', tone: '#fb923c', note: 'Um acontecimento humano trágico que evidencia as consequências da guerra e da tecnologia.' },
+        nagasaki: { name: 'Nagasaki', year: '1945', tone: '#f97316', note: 'A memória histórica reforça a urgência de paz, desarmamento e responsabilidade científica.' },
+        tsar: { name: 'Tsar Bomba', year: 'Teste de 1961', tone: '#ef4444', note: 'O maior teste nuclear já realizado ilustra a escalada extrema da Guerra Fria.' }
+      };
+      const HISTORY_GRAVITY = { earth: { name: 'Terra', g: 1 }, mars: { name: 'Marte', g: .38 }, moon: { name: 'Lua', g: .17 } };
+      const historySim = { event: 'trinity', planet: 'earth', view: 'top', progress: 0, ticks: 0, zoom: 1 };
+      function resetHistory() { historySim.progress = 0; historySim.ticks = 0; historySim.zoom = 1; }
+      function stepHistory() { historySim.progress = Math.min(1, historySim.progress + .009); historySim.ticks++; measuredSteps++; if (historySim.progress >= 1) setRunning(false); }
+      function renderHistory(width, height) {
+        const event = HISTORY_EVENTS[historySim.event], planet = HISTORY_GRAVITY[historySim.planet], p = historySim.progress;
+        const cx = width / 2, cy = historySim.view === 'top' ? height / 2 : height * .75;
+        const bg = ctx.createLinearGradient(0, 0, 0, height); bg.addColorStop(0, '#050816'); bg.addColorStop(1, historySim.view === 'top' ? '#13293d' : '#090d1b'); ctx.fillStyle = bg; ctx.fillRect(0, 0, width, height);
+        for (let i=0;i<75;i++) { ctx.fillStyle=`rgba(255,255,255,${.06+(i%4)*.04})`; ctx.fillRect((i*163)%width,(i*67)%height,1,1); }
+        if (historySim.view === 'top') {
+          const ground = ctx.createRadialGradient(cx, cy, 5, cx, cy, Math.max(width,height)*.68); ground.addColorStop(0,'#50320f'); ground.addColorStop(.4,'#28391e'); ground.addColorStop(1,'#0d1c2b'); ctx.fillStyle=ground; ctx.fillRect(0,0,width,height);
+          const maxR = Math.min(width,height)*.47*historySim.zoom;
+          for (let ring=4;ring>=1;ring--) { const r=Math.max(0,(p*1.32-(4-ring)*.15))*maxR; if (!r) continue; ctx.strokeStyle=`rgba(254,${140+ring*20},50,${.12+ring*.09})`; ctx.lineWidth=ring===4?5:2; ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.stroke(); }
+          const flash = ctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(15,p*90)); flash.addColorStop(0,'rgba(255,251,191,.95)'); flash.addColorStop(.35,`rgba(251,146,60,${.66*(1-p*.45)})`); flash.addColorStop(1,'rgba(249,115,22,0)'); ctx.fillStyle=flash; ctx.beginPath();ctx.arc(cx,cy,Math.max(15,p*115),0,Math.PI*2);ctx.fill();
+          ctx.fillStyle='rgba(7,12,27,.9)';ctx.beginPath();ctx.roundRect(20,height-88,Math.min(510,width-40),63,14);ctx.fill();ctx.fillStyle='#fde68a';ctx.font='800 15px system-ui, sans-serif';ctx.fillText('VISTA SUPERIOR · FRENTE DE PRESSÃO (CONCEITUAL)',38,height-60);ctx.fillStyle='#cbd5e1';ctx.font='13px system-ui, sans-serif';ctx.fillText('Os anéis mostram a propagação da perturbação; não representam distâncias reais.',38,height-39);
+        } else {
+          const horizon=height*.76; const sky=ctx.createLinearGradient(0,0,0,horizon);sky.addColorStop(0,'#070b1a');sky.addColorStop(.65,'#23314a');sky.addColorStop(1,'#8f4d27');ctx.fillStyle=sky;ctx.fillRect(0,0,width,horizon);ctx.fillStyle='#1d2936';ctx.fillRect(0,horizon,width,height-horizon);ctx.strokeStyle='rgba(253,224,71,.5)';ctx.setLineDash([8,8]);ctx.beginPath();ctx.moveTo(0,horizon);ctx.lineTo(width,horizon);ctx.stroke();ctx.setLineDash([]);
+          const cloud=ASSET_IMAGES.mushroom; const rise=(1-planet.g)*45; const cloudH=(100+p*300+rise)*historySim.zoom, cloudW=cloudH*.91; if(cloud&&cloud.complete&&cloud.naturalWidth){ctx.globalAlpha=Math.min(1,p*2.8);ctx.drawImage(cloud,cx-cloudW/2,horizon-cloudH,cloudW,cloudH);ctx.globalAlpha=1;}
+          const r=p*Math.min(width*.4,360);ctx.strokeStyle='rgba(251,146,60,.65)';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(cx,horizon,r,r*.16,0,0,Math.PI*2);ctx.stroke();
+          ctx.fillStyle='rgba(7,12,27,.9)';ctx.beginPath();ctx.roundRect(20,20,Math.min(520,width-40),73,14);ctx.fill();ctx.fillStyle='#fde68a';ctx.font='800 15px system-ui, sans-serif';ctx.fillText('CORTE LATERAL · NUVEM E ATMOSFERA',38,47);ctx.fillStyle='#cbd5e1';ctx.font='13px system-ui, sans-serif';ctx.fillText(`Comparação conceitual: em ${planet.name}, a gravidade muda a ascensão visual da coluna.`,38,70);
+        }
+        const cardW=Math.min(450,width-40),cardX=20,cardY=historySim.view==='top'?20:108;ctx.fillStyle='rgba(5,8,22,.9)';ctx.strokeStyle=`${event.tone}88`;ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(cardX,cardY,cardW,96,15);ctx.fill();ctx.stroke();ctx.fillStyle='#fff7ed';ctx.font='800 21px system-ui, sans-serif';ctx.fillText(`${event.name} · ${event.year}`,cardX+18,cardY+31);ctx.fillStyle=event.tone;ctx.font='800 12px system-ui, sans-serif';ctx.fillText('REGISTRO HISTÓRICO · SIMULAÇÃO CONCEITUAL',cardX+18,cardY+53);ctx.fillStyle='#cbd5e1';ctx.font='13px system-ui, sans-serif';const wr=event.note.split(' ');let line='',yy=cardY+76;for(const word of wr){if(ctx.measureText(`${line} ${word}`).width>cardW-34){ctx.fillText(line,cardX+18,yy);line=word;yy+=15;}else line+=`${line?' ':''}${word}`;}ctx.fillText(line,cardX+18,yy);
+        ctx.fillStyle='rgba(5,8,22,.88)';ctx.beginPath();ctx.roundRect(width-196,20,176,54,14);ctx.fill();ctx.fillStyle='#f8fafc';ctx.font='800 12px system-ui, sans-serif';ctx.fillText('LINHA DO TEMPO',width-178,43);ctx.fillStyle='#fbbf24';ctx.font='800 15px system-ui, sans-serif';ctx.fillText(`${Math.round(p*100)}%`,width-178,63);
+      }
+
       function switchModule(moduleName) {
         if (activeModule === moduleName) return;
         setRunning(false);
@@ -3340,6 +3399,7 @@
         const isWaves = activeModule === 'waves';
         const isOrbit = activeModule === 'orbit';
         const isStellar = activeModule === 'stellar';
+        const isHistory = activeModule === 'history';
 
         tabLangton.classList.toggle('active', isLangton);
         tabLangton.setAttribute('aria-selected', String(isLangton));
@@ -3361,6 +3421,8 @@
         tabOrbit.setAttribute('aria-selected', String(isOrbit));
         tabStellar.classList.toggle('active', isStellar);
         tabStellar.setAttribute('aria-selected', String(isStellar));
+        tabHistory.classList.toggle('active', isHistory);
+        tabHistory.setAttribute('aria-selected', String(isHistory));
 
         rulesLangton.classList.toggle('hidden', !isLangton);
         rulesSierpinski.classList.toggle('hidden', !isSierpinski);
@@ -3372,6 +3434,7 @@
         rulesWaves.classList.toggle('hidden', !isWaves);
         rulesOrbit.classList.toggle('hidden', !isOrbit);
         rulesStellar.classList.toggle('hidden', !isStellar);
+        rulesHistory.classList.toggle('hidden', !isHistory);
 
         langtonSpecificControls.classList.toggle('hidden', !isLangton);
         sierpinskiSpecificControls.classList.toggle('hidden', !isSierpinski);
@@ -3383,6 +3446,7 @@
         wavesSpecificControls.classList.toggle('hidden', !isWaves);
         orbitSpecificControls.classList.toggle('hidden', !isOrbit);
         stellarSpecificControls.classList.toggle('hidden', !isStellar);
+        historySpecificControls.classList.toggle('hidden', !isHistory);
 
         if (isLangton) {
           theorySummaryTitle.textContent = '📖 Formiga de Langton (1986)';
@@ -3428,10 +3492,15 @@
           stat1Label.textContent = 'Missões';
           stat2Label.textContent = 'Situação';
           if (targetStepsPerSec > 60) setTargetSpeed(24);
-        } else {
+        } else if (isStellar) {
           theorySummaryTitle.textContent = '📖 Planetas, Anãs Marrons & Estrelas';
           stat1Label.textContent = 'Massa relativa';
           stat2Label.textContent = 'Núcleo';
+          if (targetStepsPerSec > 30) setTargetSpeed(12);
+        } else {
+          theorySummaryTitle.textContent = '📖 História, Atmosfera & Ondas de Pressão';
+          stat1Label.textContent = 'Evento';
+          stat2Label.textContent = 'Fase';
           if (targetStepsPerSec > 30) setTargetSpeed(12);
         }
 
@@ -3455,8 +3524,8 @@
           zoomLabelEl.textContent = `${gravity.camera.zoom.toFixed(1)}x`;
         } else if (activeModule === 'blackhole') {
           zoomLabelEl.textContent = `${blackHole.camera.zoom.toFixed(1)}x`;
-        } else if (activeModule === 'waves' || activeModule === 'orbit' || activeModule === 'stellar') {
-          const zoom = activeModule === 'waves' ? waves.zoom : activeModule === 'orbit' ? orbit.zoom : stellar.zoom;
+        } else if (activeModule === 'waves' || activeModule === 'orbit' || activeModule === 'stellar' || activeModule === 'history') {
+          const zoom = activeModule === 'waves' ? waves.zoom : activeModule === 'orbit' ? orbit.zoom : activeModule === 'stellar' ? stellar.zoom : historySim.zoom;
           zoomLabelEl.textContent = `${zoom.toFixed(1)}x`;
         } else {
           zoomLabelEl.textContent = `${sandpile.camera.cellSize}px`;
@@ -3503,10 +3572,13 @@
         } else if (activeModule === 'orbit') {
           stat1Value.textContent = orbit.launches.toLocaleString('pt-BR');
           stat2Value.textContent = orbit.ships.length ? `${orbit.ships.length} em voo` : orbit.outcome.startsWith('Uma cápsula impactou') ? 'Impacto' : orbit.outcome.startsWith('Uma cápsula escapou') ? 'Escape' : 'Pronta';
-        } else {
+        } else if (activeModule === 'stellar') {
           const item = STELLAR_OBJECTS[stellar.object];
           stat1Value.textContent = item.mass;
           stat2Value.textContent = item.fusion ? 'Fusão ativa' : 'Não acende';
+        } else {
+          stat1Value.textContent = HISTORY_EVENTS[historySim.event].name;
+          stat2Value.textContent = historySim.progress >= 1 ? 'Completa' : `${Math.round(historySim.progress * 100)}%`;
         }
 
         actualSpeedCounterEl.textContent = isRunning
@@ -3577,6 +3649,8 @@
           orbit.zoom = Math.max(.65, Math.min(3.5, orbit.zoom * factor));
         } else if (activeModule === 'stellar') {
           stellar.zoom = Math.max(.65, Math.min(2.2, stellar.zoom * factor));
+        } else if (activeModule === 'history') {
+          historySim.zoom = Math.max(.65, Math.min(2.2, historySim.zoom * factor));
         } else if (activeModule === 'gravity') {
           const cam = gravity.camera;
           const newZoom = Math.max(cam.minZoom, Math.min(cam.maxZoom, cam.zoom * factor));
@@ -3710,8 +3784,10 @@
           renderWaves(width, height);
         } else if (activeModule === 'orbit') {
           renderOrbit(width, height);
-        } else {
+        } else if (activeModule === 'stellar') {
           renderStellar(width, height);
+        } else {
+          renderHistory(width, height);
         }
       }
 
@@ -3724,7 +3800,7 @@
           const stepsToRun = Math.floor(stepAccumulator);
           if (stepsToRun > 0) {
             stepAccumulator -= stepsToRun;
-            const maxStepsPerFrame = activeModule === 'waves' ? 5 : activeModule === 'orbit' ? 4 : activeModule === 'stellar' ? 3 : 2500;
+            const maxStepsPerFrame = activeModule === 'waves' ? 5 : activeModule === 'orbit' ? 4 : (activeModule === 'stellar' || activeModule === 'history') ? 3 : 2500;
             const actualBatch = Math.min(stepsToRun, maxStepsPerFrame);
 
             if (activeModule === 'langton') {
@@ -3745,8 +3821,10 @@
               for (let i = 0; i < actualBatch; i++) stepWaves();
             } else if (activeModule === 'orbit') {
               for (let i = 0; i < actualBatch; i++) stepOrbit();
-            } else {
+            } else if (activeModule === 'stellar') {
               for (let i = 0; i < actualBatch; i++) stepStellar();
+            } else {
+              for (let i = 0; i < actualBatch; i++) stepHistory();
             }
           }
         }
@@ -3774,6 +3852,7 @@
       tabWaves.addEventListener('click', () => switchModule('waves'));
       tabOrbit.addEventListener('click', () => switchModule('orbit'));
       tabStellar.addEventListener('click', () => switchModule('stellar'));
+      tabHistory.addEventListener('click', () => switchModule('history'));
 
       playPauseBtn.addEventListener('click', () => {
         setRunning(!isRunning);
@@ -3790,7 +3869,8 @@
         else if (activeModule === 'sandpile') stepSandpile();
         else if (activeModule === 'waves') stepWaves();
         else if (activeModule === 'orbit') stepOrbit();
-        else stepStellar();
+        else if (activeModule === 'stellar') stepStellar();
+        else stepHistory();
         updateHUD();
         render();
       });
@@ -3824,9 +3904,12 @@
         } else if (activeModule === 'orbit') {
           resetOrbit();
           showToast('Nova missão pronta para lançamento');
-        } else {
+        } else if (activeModule === 'stellar') {
           resetStellar();
           showToast('Comparação reiniciada');
+        } else {
+          resetHistory();
+          showToast('Linha do tempo reiniciada');
         }
         updateZoomLabel();
         updateHUD();
@@ -3880,6 +3963,10 @@
           stellar.zoom = 1;
           updateZoomLabel();
           showToast('Objeto centralizado');
+        } else if (activeModule === 'history') {
+          historySim.zoom = 1;
+          updateZoomLabel();
+          showToast('Enquadramento restaurado');
         } else {
           sandpile.camera.x = 0.5;
           sandpile.camera.y = 0.5;
@@ -3908,6 +3995,8 @@
                         ? (targetStepsPerSec === 1 ? 'passo/s' : 'passos/s')
                         : activeModule === 'stellar'
                           ? (targetStepsPerSec === 1 ? 'pulso/s' : 'pulsos/s')
+                          : activeModule === 'history'
+                            ? (targetStepsPerSec === 1 ? 'fase/s' : 'fases/s')
                         : (targetStepsPerSec === 1 ? 'grão/s' : 'grãos/s');
         targetSpeedLabel.textContent = `${targetStepsPerSec.toLocaleString('pt-BR')} ${unit}`;
         speedSlider.value = speedToSlider(targetStepsPerSec);
@@ -4073,6 +4162,9 @@
         stellar.pulses = !stellar.pulses; stellarPulseBtn.classList.toggle('active', stellar.pulses); render();
         showToast(stellar.pulses ? 'Pulsação do núcleo ativada' : 'Pulsação do núcleo pausada');
       });
+      historyEventSelect.addEventListener('change', (e) => { historySim.event = e.target.value; resetHistory(); updateZoomLabel(); updateHUD(); render(); showToast(`Evento selecionado: ${HISTORY_EVENTS[historySim.event].name}`); });
+      historyPlanetSelect.addEventListener('change', (e) => { historySim.planet = e.target.value; render(); showToast(`Comparação atmosférica: ${HISTORY_GRAVITY[historySim.planet].name}`); });
+      historyViewBtn.addEventListener('click', () => { historySim.view = historySim.view === 'top' ? 'side' : 'top'; historyViewBtn.textContent = historySim.view === 'top' ? '↔ Corte lateral' : '◉ Vista superior'; render(); });
 
       // Controles Módulo 5 (Gravidade & Órbitas)
       gravityPresetSelect.addEventListener('change', (e) => {
@@ -4223,7 +4315,7 @@
           render();
           return;
         }
-        if (activeModule === 'waves' || activeModule === 'orbit' || activeModule === 'stellar') {
+        if (activeModule === 'waves' || activeModule === 'orbit' || activeModule === 'stellar' || activeModule === 'history') {
           render();
           return;
         }
@@ -4349,7 +4441,7 @@
             render();
             return;
           }
-          if (activeModule === 'waves' || activeModule === 'orbit' || activeModule === 'stellar') {
+          if (activeModule === 'waves' || activeModule === 'orbit' || activeModule === 'stellar' || activeModule === 'history') {
             render();
             return;
           }
@@ -4450,7 +4542,8 @@
           else if (activeModule === 'sandpile') stepSandpile();
           else if (activeModule === 'waves') stepWaves();
           else if (activeModule === 'orbit') stepOrbit();
-          else stepStellar();
+          else if (activeModule === 'stellar') stepStellar();
+          else stepHistory();
           updateHUD();
           render();
         } else if (e.key === '+' || e.key === '=') {
@@ -4903,6 +4996,7 @@
       resetWaves();
       resetOrbit();
       resetStellar();
+      resetHistory();
       setTargetSpeed(10);
       updateZoomLabel();
       resizeCanvas();

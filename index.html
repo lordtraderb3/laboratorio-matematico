@@ -797,6 +797,7 @@
         <button id="tabSandpile" class="tab-btn" role="tab" aria-selected="false">⏳ Pilha de Areia</button>
         <button id="tabWaves" class="tab-btn" role="tab" aria-selected="false">🌊 Ondas na Água</button>
         <button id="tabOrbit" class="tab-btn" role="tab" aria-selected="false">🚀 Lançamento Orbital</button>
+        <button id="tabStellar" class="tab-btn" role="tab" aria-selected="false">🌟 Planetas & Estrelas</button>
       </nav>
 
       <!-- Caixa Retrátil de Teoria e Regras -->
@@ -885,6 +886,12 @@
             <p>• <strong>Faça acontecer:</strong> clique e arraste a partir de qualquer ponto para lançar a cápsula. A seta mostra sua velocidade inicial; solte para disparar.</p>
             <p>• <strong>Desafio:</strong> velocidade baixa faz a cápsula cair. Na medida certa, ela contorna o planeta. Velocidade demais pode permitir que ela escape.</p>
             <div class="theory-credit"><strong>Base científica:</strong> a trajetória é calculada com a gravitação de Newton: a atração aumenta com a massa do planeta e diminui com a distância ao quadrado.</div>
+          </div>
+
+          <div id="rulesStellar" class="hidden">
+            <p>• <strong>Compare:</strong> escolha Terra, Júpiter, anã marrom ou Sol. As setas mostram a gravidade comprimindo o material em direção ao núcleo.</p>
+            <p>• <strong>Ideia central:</strong> planetas e anãs marrons não mantêm no núcleo a pressão e a temperatura necessárias para a fusão do hidrogênio. O Sol, por sua massa, consegue sustentar essa reação e brilha.</p>
+            <div class="theory-credit"><strong>Base científica:</strong> estrelas são mantidas em equilíbrio entre a gravidade, que comprime, e a pressão do gás aquecido pela fusão, que empurra para fora. A visualização é qualitativa — feita para tornar essa diferença visível.</div>
           </div>
         </div>
       </div>
@@ -1051,6 +1058,15 @@
         </select>
         <button id="orbitResetBtn" class="btn">Nova missão</button>
       </div>
+      <div id="stellarSpecificControls" class="control-group hidden">
+        <select id="stellarObjectSelect" class="select-control" aria-label="Objeto astronômico a comparar">
+          <option value="earth">🌍 Terra — planeta rochoso</option>
+          <option value="jupiter">🟠 Júpiter — gigante gasoso</option>
+          <option value="brownDwarf">🟤 Anã marrom — quase estrela</option>
+          <option value="sun">☀️ Sol — estrela</option>
+        </select>
+        <button id="stellarPulseBtn" class="btn active" title="Pausar ou ativar a pulsação visual do núcleo">✦ Núcleo pulsando</button>
+      </div>
     </div>
   </footer>
 
@@ -1072,6 +1088,7 @@
       const tabSandpile = document.getElementById('tabSandpile');
       const tabWaves = document.getElementById('tabWaves');
       const tabOrbit = document.getElementById('tabOrbit');
+      const tabStellar = document.getElementById('tabStellar');
 
       const theoryToggleBtn = document.getElementById('theoryToggleBtn');
       const theoryToggleTag = document.getElementById('theoryToggleTag');
@@ -1087,6 +1104,7 @@
       const rulesSandpile = document.getElementById('rulesSandpile');
       const rulesWaves = document.getElementById('rulesWaves');
       const rulesOrbit = document.getElementById('rulesOrbit');
+      const rulesStellar = document.getElementById('rulesStellar');
       const wolframRuleTitle = document.getElementById('wolframRuleTitle');
       const bhScenarioDesc = document.getElementById('bhScenarioDesc');
       const bhTimeScaleNote = document.getElementById('bhTimeScaleNote');
@@ -1160,12 +1178,15 @@
       const orbitSpecificControls = document.getElementById('orbitSpecificControls');
       const orbitPlanetSelect = document.getElementById('orbitPlanetSelect');
       const orbitResetBtn = document.getElementById('orbitResetBtn');
+      const stellarSpecificControls = document.getElementById('stellarSpecificControls');
+      const stellarObjectSelect = document.getElementById('stellarObjectSelect');
+      const stellarPulseBtn = document.getElementById('stellarPulseBtn');
 
       const toastEl = document.getElementById('toast');
 
       // Ilustrações locais: carregadas uma vez e usadas como camada visual sobre os modelos científicos.
       const ASSET_IMAGES = {};
-      for (const [key, path] of Object.entries({ earth: 'assets/earth.png', moon: 'assets/moon.png', mars: 'assets/mars.png', jupiter: 'assets/jupiter.png', ant: 'assets/langton-ant.png', blackHole: 'assets/black-hole-accretion.png' })) {
+      for (const [key, path] of Object.entries({ earth: 'assets/earth.png', moon: 'assets/moon.png', mars: 'assets/mars.png', jupiter: 'assets/jupiter.png', ant: 'assets/langton-ant.png', blackHole: 'assets/black-hole-accretion.png', sun: 'assets/sun.png', brownDwarf: 'assets/brown-dwarf.png' })) {
         const image = new Image();
         image.src = path;
         image.onload = () => render();
@@ -3238,6 +3259,72 @@
         ctx.fillStyle = 'rgba(5,8,22,.86)'; ctx.beginPath(); ctx.roundRect(18,18,455,62,12); ctx.fill(); ctx.fillStyle='#f8fafc'; ctx.font='800 18px system-ui, sans-serif'; ctx.fillText(`Missão orbital: ${p.name}`,34,45); ctx.fillStyle='#a5f3fc'; ctx.font='13px system-ui, sans-serif'; ctx.fillText(`${orbit.outcome} • cada cápsula ganha uma cor`,34,66);
       }
 
+      // ========================================================================
+      // MÓDULO 10: PLANETAS & ESTRELAS — COMPRESSÃO GRAVITACIONAL E FUSÃO
+      // Visual qualitativo: a gravidade concentra matéria; só o Sol sustenta fusão.
+      // ========================================================================
+      const STELLAR_OBJECTS = {
+        earth: { name: 'Terra', kind: 'Planeta rochoso', sprite: 'earth', color: '#38bdf8', size: 220, mass: '1 Terra', fusion: false, stage: 'Pressão insuficiente', note: 'A Terra não tem massa para comprimir seu núcleo até iniciar fusão.' },
+        jupiter: { name: 'Júpiter', kind: 'Gigante gasoso', sprite: 'jupiter', color: '#f59e0b', size: 282, mass: '318 Terras', fusion: false, stage: 'Pressão insuficiente', note: 'Mesmo enorme, Júpiter ainda não tem massa para acender como uma estrela.' },
+        brownDwarf: { name: 'Anã marrom', kind: 'Objeto subestelar', sprite: 'brownDwarf', color: '#fb7185', size: 318, mass: 'Quase uma estrela', fusion: false, stage: 'Quase, mas não sustenta', note: 'Ela aquece e brilha fracamente, mas não sustenta a fusão de hidrogênio como o Sol.' },
+        sun: { name: 'Sol', kind: 'Estrela', sprite: 'sun', color: '#fef08a', size: 350, mass: '1 Sol', fusion: true, stage: 'Fusão sustentada', note: 'A gravidade mantém o núcleo quente e denso; a fusão libera energia continuamente.' }
+      };
+      const stellar = { object: 'earth', phase: 0, zoom: 1, pulses: true, ticks: 0 };
+      function resetStellar() { stellar.phase = 0; stellar.zoom = 1; stellar.ticks = 0; }
+      function stepStellar() { stellar.phase += .06; stellar.ticks++; measuredSteps++; }
+      function renderStellar(width, height) {
+        const item = STELLAR_OBJECTS[stellar.object];
+        const cx = width * .5, cy = height * .51;
+        const pulse = stellar.pulses ? 1 + Math.sin(stellar.phase * 1.45) * (item.fusion ? .035 : .015) : 1;
+        const radius = item.size * .5 * stellar.zoom * pulse;
+        const bg = ctx.createRadialGradient(cx, cy, 8, cx, cy, Math.max(width, height) * .7);
+        bg.addColorStop(0, item.fusion ? '#201507' : '#0b1730'); bg.addColorStop(.55, '#060c1d'); bg.addColorStop(1, '#02040c');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, width, height);
+        for (let i = 0; i < 110; i++) { const x = (i * 199 + 41) % width, y = (i * 83 + 27) % height, a = .12 + (i % 5) * .08; ctx.fillStyle = `rgba(226,232,240,${a})`; ctx.fillRect(x, y, i % 13 === 0 ? 2 : 1, i % 13 === 0 ? 2 : 1); }
+
+        // Aura e fluxos de compressão: fazem o mecanismo ficar legível antes mesmo da leitura.
+        const halo = ctx.createRadialGradient(cx, cy, radius * .34, cx, cy, radius * 1.72);
+        halo.addColorStop(0, item.fusion ? 'rgba(251,191,36,.5)' : 'rgba(56,189,248,.16)'); halo.addColorStop(.55, item.fusion ? 'rgba(249,115,22,.16)' : 'rgba(30,64,175,.07)'); halo.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, radius * 1.72, 0, Math.PI * 2); ctx.fill();
+        ctx.save(); ctx.translate(cx, cy); ctx.strokeStyle = item.fusion ? 'rgba(253,224,71,.62)' : 'rgba(125,211,252,.48)'; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 2;
+        for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI / 4 + stellar.phase * .09;
+          const outer = radius * 1.48, inner = radius * 1.14;
+          const x1 = Math.cos(a) * outer, y1 = Math.sin(a) * outer, x2 = Math.cos(a) * inner, y2 = Math.sin(a) * inner;
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 + Math.cos(a + 2.55) * 10, y2 + Math.sin(a + 2.55) * 10); ctx.lineTo(x2 + Math.cos(a - 2.55) * 10, y2 + Math.sin(a - 2.55) * 10); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+        const coreR = Math.max(15, radius * .23);
+        const core = ctx.createRadialGradient(cx - coreR * .22, cy - coreR * .25, 2, cx, cy, coreR * 1.3);
+        core.addColorStop(0, item.fusion ? '#fff7b2' : stellar.object === 'brownDwarf' ? '#fb7185' : '#64748b'); core.addColorStop(.36, item.fusion ? '#fb923c' : 'rgba(30,41,59,.94)'); core.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = core; ctx.beginPath(); ctx.arc(cx, cy, coreR * 1.3, 0, Math.PI * 2); ctx.fill();
+        const sprite = ASSET_IMAGES[item.sprite];
+        if (sprite && sprite.complete && sprite.naturalWidth) {
+          const sw = radius * 3.08, sh = radius * 2.05;
+          ctx.drawImage(sprite, cx - sw / 2, cy - sh / 2, sw, sh);
+        } else { ctx.fillStyle = item.color; ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.fill(); }
+
+        if (item.fusion) {
+          ctx.save(); ctx.translate(cx, cy); ctx.strokeStyle = 'rgba(255,251,235,.9)'; ctx.lineWidth = 2.2;
+          for (let i = 0; i < 5; i++) { const a = stellar.phase * .8 + i * Math.PI * 2 / 5; const r = radius * (.31 + (i % 2) * .12); ctx.beginPath(); ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 3.2, 0, Math.PI * 2); ctx.stroke(); }
+          ctx.restore();
+        } else {
+          ctx.fillStyle = 'rgba(2,6,23,.64)'; ctx.beginPath(); ctx.roundRect(cx - 78, cy - 14, 156, 28, 14); ctx.fill(); ctx.fillStyle = '#e2e8f0'; ctx.textAlign = 'center'; ctx.font = '800 12px system-ui, sans-serif'; ctx.fillText('NÚCLEO NÃO ACENDE', cx, cy + 4); ctx.textAlign = 'left';
+        }
+
+        // Cartões explicam a cadeia visual: gravidade → núcleo → resultado.
+        const cardW = Math.min(398, width - 38), cardX = 20, cardY = 20;
+        ctx.fillStyle = 'rgba(7,12,27,.86)'; ctx.strokeStyle = item.fusion ? 'rgba(250,204,21,.52)' : 'rgba(125,211,252,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(cardX, cardY, cardW, 122, 16); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f8fafc'; ctx.font = '800 21px system-ui, sans-serif'; ctx.fillText(`${item.name} · ${item.kind}`, cardX + 18, cardY + 32);
+        ctx.fillStyle = item.color; ctx.font = '800 13px system-ui, sans-serif'; ctx.fillText(`MASSA RELATIVA: ${item.mass.toUpperCase()}`, cardX + 18, cardY + 57);
+        ctx.fillStyle = item.fusion ? '#fde68a' : '#bae6fd'; ctx.font = '700 14px system-ui, sans-serif'; ctx.fillText(`GRAVIDADE → NÚCLEO → ${item.stage.toUpperCase()}`, cardX + 18, cardY + 82);
+        ctx.fillStyle = '#cbd5e1'; ctx.font = '13px system-ui, sans-serif'; const words = item.note.split(' '); let line = '', yy = cardY + 106; for (const word of words) { if (ctx.measureText(`${line} ${word}`).width > cardW - 34) { ctx.fillText(line, cardX + 18, yy); line = word; yy += 16; } else line += `${line ? ' ' : ''}${word}`; } ctx.fillText(line, cardX + 18, yy);
+        const statusW = Math.min(286, width - 38), sx = width - statusW - 20, sy = height - 78;
+        ctx.fillStyle = item.fusion ? 'rgba(120,53,15,.88)' : 'rgba(15,23,42,.88)'; ctx.strokeStyle = item.fusion ? 'rgba(250,204,21,.75)' : 'rgba(100,116,139,.55)'; ctx.beginPath(); ctx.roundRect(sx, sy, statusW, 54, 15); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = item.fusion ? '#fef08a' : '#e2e8f0'; ctx.font = '900 16px system-ui, sans-serif'; ctx.fillText(item.fusion ? '✦ FUSÃO ATIVA: ENERGIA SAI' : '× FUSÃO NÃO SUSTENTADA', sx + 16, sy + 33);
+      }
+
       function switchModule(moduleName) {
         if (activeModule === moduleName) return;
         setRunning(false);
@@ -3252,6 +3339,7 @@
         const isSandpile = activeModule === 'sandpile';
         const isWaves = activeModule === 'waves';
         const isOrbit = activeModule === 'orbit';
+        const isStellar = activeModule === 'stellar';
 
         tabLangton.classList.toggle('active', isLangton);
         tabLangton.setAttribute('aria-selected', String(isLangton));
@@ -3271,6 +3359,8 @@
         tabWaves.setAttribute('aria-selected', String(isWaves));
         tabOrbit.classList.toggle('active', isOrbit);
         tabOrbit.setAttribute('aria-selected', String(isOrbit));
+        tabStellar.classList.toggle('active', isStellar);
+        tabStellar.setAttribute('aria-selected', String(isStellar));
 
         rulesLangton.classList.toggle('hidden', !isLangton);
         rulesSierpinski.classList.toggle('hidden', !isSierpinski);
@@ -3281,6 +3371,7 @@
         rulesSandpile.classList.toggle('hidden', !isSandpile);
         rulesWaves.classList.toggle('hidden', !isWaves);
         rulesOrbit.classList.toggle('hidden', !isOrbit);
+        rulesStellar.classList.toggle('hidden', !isStellar);
 
         langtonSpecificControls.classList.toggle('hidden', !isLangton);
         sierpinskiSpecificControls.classList.toggle('hidden', !isSierpinski);
@@ -3291,6 +3382,7 @@
         sandpileSpecificControls.classList.toggle('hidden', !isSandpile);
         wavesSpecificControls.classList.toggle('hidden', !isWaves);
         orbitSpecificControls.classList.toggle('hidden', !isOrbit);
+        stellarSpecificControls.classList.toggle('hidden', !isStellar);
 
         if (isLangton) {
           theorySummaryTitle.textContent = '📖 Formiga de Langton (1986)';
@@ -3331,11 +3423,16 @@
           stat1Label.textContent = 'Pedras';
           stat2Label.textContent = 'Planeta';
           if (targetStepsPerSec < 80) setTargetSpeed(180);
-        } else {
+        } else if (isOrbit) {
           theorySummaryTitle.textContent = '📖 Gravitação de Newton & Órbitas';
           stat1Label.textContent = 'Missões';
           stat2Label.textContent = 'Situação';
           if (targetStepsPerSec > 60) setTargetSpeed(24);
+        } else {
+          theorySummaryTitle.textContent = '📖 Planetas, Anãs Marrons & Estrelas';
+          stat1Label.textContent = 'Massa relativa';
+          stat2Label.textContent = 'Núcleo';
+          if (targetStepsPerSec > 30) setTargetSpeed(12);
         }
 
         updateZoomLabel();
@@ -3358,8 +3455,9 @@
           zoomLabelEl.textContent = `${gravity.camera.zoom.toFixed(1)}x`;
         } else if (activeModule === 'blackhole') {
           zoomLabelEl.textContent = `${blackHole.camera.zoom.toFixed(1)}x`;
-        } else if (activeModule === 'waves' || activeModule === 'orbit') {
-          zoomLabelEl.textContent = `${(activeModule === 'waves' ? waves.zoom : orbit.zoom).toFixed(1)}x`;
+        } else if (activeModule === 'waves' || activeModule === 'orbit' || activeModule === 'stellar') {
+          const zoom = activeModule === 'waves' ? waves.zoom : activeModule === 'orbit' ? orbit.zoom : stellar.zoom;
+          zoomLabelEl.textContent = `${zoom.toFixed(1)}x`;
         } else {
           zoomLabelEl.textContent = `${sandpile.camera.cellSize}px`;
         }
@@ -3402,9 +3500,13 @@
         } else if (activeModule === 'waves') {
           stat1Value.textContent = waves.disturbances.toLocaleString('pt-BR');
           stat2Value.textContent = wavesPlanetSelect.options[wavesPlanetSelect.selectedIndex].text.split(' ')[1];
-        } else {
+        } else if (activeModule === 'orbit') {
           stat1Value.textContent = orbit.launches.toLocaleString('pt-BR');
           stat2Value.textContent = orbit.ships.length ? `${orbit.ships.length} em voo` : orbit.outcome.startsWith('Uma cápsula impactou') ? 'Impacto' : orbit.outcome.startsWith('Uma cápsula escapou') ? 'Escape' : 'Pronta';
+        } else {
+          const item = STELLAR_OBJECTS[stellar.object];
+          stat1Value.textContent = item.mass;
+          stat2Value.textContent = item.fusion ? 'Fusão ativa' : 'Não acende';
         }
 
         actualSpeedCounterEl.textContent = isRunning
@@ -3473,6 +3575,8 @@
           waves.zoom = Math.max(.65, Math.min(3.5, waves.zoom * factor));
         } else if (activeModule === 'orbit') {
           orbit.zoom = Math.max(.65, Math.min(3.5, orbit.zoom * factor));
+        } else if (activeModule === 'stellar') {
+          stellar.zoom = Math.max(.65, Math.min(2.2, stellar.zoom * factor));
         } else if (activeModule === 'gravity') {
           const cam = gravity.camera;
           const newZoom = Math.max(cam.minZoom, Math.min(cam.maxZoom, cam.zoom * factor));
@@ -3604,8 +3708,10 @@
           renderSandpile(width, height);
         } else if (activeModule === 'waves') {
           renderWaves(width, height);
-        } else {
+        } else if (activeModule === 'orbit') {
           renderOrbit(width, height);
+        } else {
+          renderStellar(width, height);
         }
       }
 
@@ -3618,7 +3724,7 @@
           const stepsToRun = Math.floor(stepAccumulator);
           if (stepsToRun > 0) {
             stepAccumulator -= stepsToRun;
-            const maxStepsPerFrame = activeModule === 'waves' ? 5 : activeModule === 'orbit' ? 4 : 2500;
+            const maxStepsPerFrame = activeModule === 'waves' ? 5 : activeModule === 'orbit' ? 4 : activeModule === 'stellar' ? 3 : 2500;
             const actualBatch = Math.min(stepsToRun, maxStepsPerFrame);
 
             if (activeModule === 'langton') {
@@ -3637,8 +3743,10 @@
               for (let i = 0; i < actualBatch; i++) stepSandpile();
             } else if (activeModule === 'waves') {
               for (let i = 0; i < actualBatch; i++) stepWaves();
-            } else {
+            } else if (activeModule === 'orbit') {
               for (let i = 0; i < actualBatch; i++) stepOrbit();
+            } else {
+              for (let i = 0; i < actualBatch; i++) stepStellar();
             }
           }
         }
@@ -3665,6 +3773,7 @@
       tabSandpile.addEventListener('click', () => switchModule('sandpile'));
       tabWaves.addEventListener('click', () => switchModule('waves'));
       tabOrbit.addEventListener('click', () => switchModule('orbit'));
+      tabStellar.addEventListener('click', () => switchModule('stellar'));
 
       playPauseBtn.addEventListener('click', () => {
         setRunning(!isRunning);
@@ -3680,7 +3789,8 @@
         else if (activeModule === 'blackhole') stepBlackHole();
         else if (activeModule === 'sandpile') stepSandpile();
         else if (activeModule === 'waves') stepWaves();
-        else stepOrbit();
+        else if (activeModule === 'orbit') stepOrbit();
+        else stepStellar();
         updateHUD();
         render();
       });
@@ -3711,9 +3821,12 @@
         } else if (activeModule === 'waves') {
           resetWaves();
           showToast('Lago voltou a ficar calmo');
-        } else {
+        } else if (activeModule === 'orbit') {
           resetOrbit();
           showToast('Nova missão pronta para lançamento');
+        } else {
+          resetStellar();
+          showToast('Comparação reiniciada');
         }
         updateZoomLabel();
         updateHUD();
@@ -3763,6 +3876,10 @@
           orbit.zoom = 1;
           updateZoomLabel();
           showToast('Enquadramento da missão restaurado');
+        } else if (activeModule === 'stellar') {
+          stellar.zoom = 1;
+          updateZoomLabel();
+          showToast('Objeto centralizado');
         } else {
           sandpile.camera.x = 0.5;
           sandpile.camera.y = 0.5;
@@ -3789,6 +3906,8 @@
                       ? (targetStepsPerSec === 1 ? 'onda/s' : 'ondas/s')
                       : activeModule === 'orbit'
                         ? (targetStepsPerSec === 1 ? 'passo/s' : 'passos/s')
+                        : activeModule === 'stellar'
+                          ? (targetStepsPerSec === 1 ? 'pulso/s' : 'pulsos/s')
                         : (targetStepsPerSec === 1 ? 'grão/s' : 'grãos/s');
         targetSpeedLabel.textContent = `${targetStepsPerSec.toLocaleString('pt-BR')} ${unit}`;
         speedSlider.value = speedToSlider(targetStepsPerSec);
@@ -3945,6 +4064,16 @@
       orbitPlanetSelect.addEventListener('change', (e) => { orbit.planet = e.target.value; resetOrbit(); updateHUD(); render(); showToast(`Missão preparada para ${ORBIT_PLANETS[orbit.planet].name}`); });
       orbitResetBtn.addEventListener('click', () => { resetOrbit(); updateHUD(); render(); showToast('Nova missão pronta'); });
 
+      // Controles Módulo 10 (Planetas & Estrelas)
+      stellarObjectSelect.addEventListener('change', (e) => {
+        stellar.object = e.target.value; resetStellar(); updateZoomLabel(); updateHUD(); render();
+        showToast(`${STELLAR_OBJECTS[stellar.object].name}: comparação atualizada`);
+      });
+      stellarPulseBtn.addEventListener('click', () => {
+        stellar.pulses = !stellar.pulses; stellarPulseBtn.classList.toggle('active', stellar.pulses); render();
+        showToast(stellar.pulses ? 'Pulsação do núcleo ativada' : 'Pulsação do núcleo pausada');
+      });
+
       // Controles Módulo 5 (Gravidade & Órbitas)
       gravityPresetSelect.addEventListener('change', (e) => {
         loadGravityPreset(e.target.value);
@@ -4094,7 +4223,7 @@
           render();
           return;
         }
-        if (activeModule === 'waves' || activeModule === 'orbit') {
+        if (activeModule === 'waves' || activeModule === 'orbit' || activeModule === 'stellar') {
           render();
           return;
         }
@@ -4220,7 +4349,7 @@
             render();
             return;
           }
-          if (activeModule === 'waves' || activeModule === 'orbit') {
+          if (activeModule === 'waves' || activeModule === 'orbit' || activeModule === 'stellar') {
             render();
             return;
           }
@@ -4320,7 +4449,8 @@
           else if (activeModule === 'blackhole') stepBlackHole();
           else if (activeModule === 'sandpile') stepSandpile();
           else if (activeModule === 'waves') stepWaves();
-          else stepOrbit();
+          else if (activeModule === 'orbit') stepOrbit();
+          else stepStellar();
           updateHUD();
           render();
         } else if (e.key === '+' || e.key === '=') {
@@ -4772,6 +4902,7 @@
       resetSandpile();
       resetWaves();
       resetOrbit();
+      resetStellar();
       setTargetSpeed(10);
       updateZoomLabel();
       resizeCanvas();

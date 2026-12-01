@@ -3106,7 +3106,7 @@
         const worldX = (clientX - window.innerWidth / 2) / waves.zoom + window.innerWidth / 2, worldY = (clientY - window.innerHeight / 2) / waves.zoom + window.innerHeight / 2;
         const x = Math.floor(worldX / window.innerWidth * waves.cols), y = Math.floor(worldY / window.innerHeight * waves.rows), radius = Math.max(2, Math.round(2 + strength * 3));
         waves.crossRow = Math.max(1, Math.min(waves.rows - 2, y));
-        waves.stones.push({ x: worldX, y: worldY, gx: x, gy: y, radius, strength, altitude: 105 + strength * 45, velocity: 0 });
+        waves.stones.push({ x: worldX, y: worldY, gx: x, gy: y, radius, strength, altitude: 68 + strength * 26, velocity: 0 });
         setRunning(true);
       }
 
@@ -3116,7 +3116,7 @@
           const px = x + dx, py = y + dy, d = Math.hypot(dx, dy);
           // Impacto: a pedra desloca a água para baixo antes do retorno elástico.
           // A equação de ondas então fecha a cavidade e cria a crista seguinte naturalmente.
-          if (px > 1 && py > 1 && px < waves.cols - 2 && py < waves.rows - 2 && d <= radius) waves.height[py * waves.cols + px] -= Math.cos(d / radius * Math.PI / 2) * strength * 1.5;
+          if (px > 1 && py > 1 && px < waves.cols - 2 && py < waves.rows - 2 && d <= radius) waves.height[py * waves.cols + px] -= Math.cos(d / radius * Math.PI / 2) * strength * .48;
         }
         waves.ripples.push({ x: stone.x, y: stone.y, age: 0, strength });
         waves.disturbances++;
@@ -3131,7 +3131,8 @@
         [waves.previous, waves.height, waves.next] = [waves.height, waves.next, waves.previous]; measuredSteps++;
         for (let i = waves.stones.length - 1; i >= 0; i--) {
           const stone = waves.stones[i];
-          stone.velocity += .0034 * PLANET_GRAVITY[waves.planet];
+          // Escala visual de queda: rápida o bastante para ser percebida, sem parecer flutuar.
+          stone.velocity += .015 * PLANET_GRAVITY[waves.planet];
           stone.altitude -= stone.velocity;
           if (stone.altitude <= 0) { impactWater(stone); waves.stones.splice(i, 1); }
         }

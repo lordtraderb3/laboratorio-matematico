@@ -2989,7 +2989,7 @@
       // ========================================================================
       // MÓDULO 8: MODELO DE ISING (FERROMAGNETISMO E TRANSIÇÃO DE FASE)
       // ========================================================================
-      const ising = { cols: 72, rows: 46, spins: null, temperature: 2.2, field: 0, sweeps: 0 };
+      const ising = { cols: 38, rows: 24, spins: null, temperature: 2.2, field: 0, sweeps: 0 };
       function resetIsing(random = true) {
         const n = ising.cols * ising.rows;
         ising.spins = new Int8Array(n);
@@ -3009,23 +3009,31 @@
       }
       function isingMagnetization() { let total = 0; for (const spin of ising.spins) total += spin; return total / ising.spins.length; }
       function renderIsing(width, height) {
-        const cell = Math.max(3, Math.floor(Math.min(width / ising.cols, height / ising.rows)));
+        const cell = Math.max(12, Math.floor(Math.min((width - 70) / ising.cols, (height - 125) / ising.rows)));
         const ox = Math.floor((width - cell * ising.cols) / 2), oy = Math.floor((height - cell * ising.rows) / 2);
+        ctx.fillStyle = '#070d18'; ctx.fillRect(0, 0, width, height);
+        ctx.fillStyle = 'rgba(56,189,248,.09)'; ctx.beginPath(); ctx.arc(ox + 55, oy + 45, 150, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(244,63,94,.08)'; ctx.beginPath(); ctx.arc(ox + cell * ising.cols - 50, oy + cell * ising.rows - 35, 180, 0, Math.PI * 2); ctx.fill();
         for (let y = 0; y < ising.rows; y++) for (let x = 0; x < ising.cols; x++) {
           const spinUp = ising.spins[y * ising.cols + x] > 0;
-          ctx.fillStyle = spinUp ? '#f43f5e' : '#38bdf8';
-          ctx.fillRect(ox + x * cell, oy + y * cell, cell, cell);
+          const px = ox + x * cell, py = oy + y * cell;
+          ctx.fillStyle = spinUp ? '#e11d48' : '#0284c7';
+          ctx.beginPath(); ctx.roundRect(px + 2, py + 2, cell - 4, cell - 4, Math.min(7, cell / 4)); ctx.fill();
+          ctx.strokeStyle = spinUp ? 'rgba(255,228,230,.38)' : 'rgba(224,242,254,.38)'; ctx.lineWidth = 1; ctx.stroke();
           if (cell >= 11) {
-            ctx.fillStyle = 'rgba(255,255,255,.55)';
-            ctx.font = `700 ${Math.max(9, Math.floor(cell * .62))}px system-ui, sans-serif`;
+            ctx.fillStyle = 'rgba(255,255,255,.88)';
+            ctx.font = `700 ${Math.max(11, Math.floor(cell * .67))}px system-ui, sans-serif`;
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText(spinUp ? '↑' : '↓', ox + x * cell + cell / 2, oy + y * cell + cell / 2 + 1);
+            ctx.fillText(spinUp ? '↑' : '↓', px + cell / 2, py + cell / 2 + 1);
           }
         }
         const status = ising.temperature < 1.6 ? 'FRIO: agrupando' : ising.temperature < 2.7 ? 'CRÍTICO: mudanças coletivas' : 'QUENTE: direções embaralhadas';
         ctx.save();
+        ctx.fillStyle = '#f8fafc'; ctx.font = '800 18px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+        ctx.fillText('Miniímãs: quem está alinhado com quem?', 22, 40);
+        ctx.fillStyle = '#94a3b8'; ctx.font = '13px system-ui, sans-serif'; ctx.fillText('As ilhas de uma mesma cor são domínios magnéticos.', 22, 61);
         ctx.fillStyle = 'rgba(9,13,22,.84)'; ctx.strokeStyle = 'rgba(148,163,184,.32)';
-        ctx.lineWidth = 1; ctx.roundRect(18, height - 91, 360, 71, 12); ctx.fill(); ctx.stroke();
+        ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(18, height - 91, 360, 71, 12); ctx.fill(); ctx.stroke();
         ctx.font = '700 13px system-ui, sans-serif'; ctx.textBaseline = 'middle';
         ctx.fillStyle = '#fb7185'; ctx.fillText('VERMELHO ↑', 34, height - 65);
         ctx.fillStyle = '#cbd5e1'; ctx.font = '12px system-ui, sans-serif'; ctx.fillText('miniímã aponta para cima', 143, height - 65);
@@ -3038,13 +3046,20 @@
       // ========================================================================
       // MÓDULO 9: REAÇÃO-DIFUSÃO GRAY-SCOTT (PADRÕES DE TURING)
       // ========================================================================
-      const turing = { cols: 110, rows: 70, a: null, b: null, nextA: null, nextB: null, ticks: 0, preset: 'spots' };
+      const turing = { cols: 88, rows: 56, a: null, b: null, nextA: null, nextB: null, ticks: 0, preset: 'spots' };
       const TURING_PRESETS = { spots: [0.035, 0.062], maze: [0.029, 0.057], coral: [0.054, 0.062] };
       function resetTuring() {
         const n = turing.cols * turing.rows;
         turing.a = new Float32Array(n); turing.b = new Float32Array(n); turing.nextA = new Float32Array(n); turing.nextB = new Float32Array(n);
-        turing.a.fill(1); const cx = (turing.cols / 2) | 0, cy = (turing.rows / 2) | 0;
-        for (let y = cy - 7; y <= cy + 7; y++) for (let x = cx - 7; x <= cx + 7; x++) turing.b[y * turing.cols + x] = .9 + Math.random() * .1;
+        turing.a.fill(1);
+        // Várias "gotas" tornam a reação compreensível desde o primeiro segundo.
+        const seeds = [[.25,.28],[.52,.25],[.76,.36],[.36,.64],[.66,.68]];
+        for (const [sx, sy] of seeds) {
+          const cx = Math.floor(turing.cols * sx), cy = Math.floor(turing.rows * sy), radius = 3 + (Math.random() * 3 | 0);
+          for (let y = cy - radius; y <= cy + radius; y++) for (let x = cx - radius; x <= cx + radius; x++) {
+            if (x >= 0 && y >= 0 && x < turing.cols && y < turing.rows && (x-cx)*(x-cx)+(y-cy)*(y-cy) <= radius*radius) turing.b[y * turing.cols + x] = .85 + Math.random() * .15;
+          }
+        }
         turing.ticks = 0;
       }
       function stepTuring() {
@@ -3059,12 +3074,20 @@
         turing.ticks++; measuredSteps++;
       }
       function renderTuring(width, height) {
-        const cell = Math.max(3, Math.floor(Math.min(width / turing.cols, height / turing.rows))), ox = Math.floor((width - cell * turing.cols) / 2), oy = Math.floor((height - cell * turing.rows) / 2);
+        const cell = Math.max(5, Math.floor(Math.min((width - 60) / turing.cols, (height - 120) / turing.rows))), ox = Math.floor((width - cell * turing.cols) / 2), oy = Math.floor((height - cell * turing.rows) / 2);
+        ctx.fillStyle = '#06131c'; ctx.fillRect(0, 0, width, height);
         for (let y = 0; y < turing.rows; y++) for (let x = 0; x < turing.cols; x++) {
-          const v = Math.max(0, Math.min(1, turing.a[y * turing.cols + x] - turing.b[y * turing.cols + x]));
-          const r = Math.floor(12 + v * 45), g = Math.floor(25 + v * 190), b = Math.floor(50 + v * 205);
+          const chemical = Math.max(0, Math.min(1, turing.b[y * turing.cols + x] * 1.35));
+          const r = Math.floor(5 + chemical * 235), g = Math.floor(28 + chemical * 170), b = Math.floor(39 + (1 - chemical) * 115);
           ctx.fillStyle = `rgb(${r},${g},${b})`; ctx.fillRect(ox + x * cell, oy + y * cell, cell, cell);
         }
+        ctx.save();
+        ctx.fillStyle = '#f8fafc'; ctx.font = '800 18px system-ui, sans-serif'; ctx.fillText('Gotas químicas que desenham padrões', 22, 40);
+        ctx.fillStyle = '#a5f3fc'; ctx.font = '13px system-ui, sans-serif'; ctx.fillText('Cores quentes = reagente B concentrado • observe manchas virarem redes.', 22, 61);
+        ctx.fillStyle = 'rgba(6,19,28,.86)'; ctx.beginPath(); ctx.roundRect(18, height - 52, 408, 33, 10); ctx.fill();
+        ctx.fillStyle = '#fbbf24'; ctx.font = '700 12px system-ui, sans-serif'; ctx.fillText('COMEÇO: gotas isoladas', 31, height - 31);
+        ctx.fillStyle = '#e2e8f0'; ctx.font = '12px system-ui, sans-serif'; ctx.fillText('→ reação + difusão → padrão vivo', 194, height - 31);
+        ctx.restore();
       }
 
       function switchModule(moduleName) {
@@ -3159,12 +3182,13 @@
           theorySummaryTitle.textContent = '📖 Modelo de Ising & Transição de Fase (1925)';
           stat1Label.textContent = 'Varreduras';
           stat2Label.textContent = 'Magnetização';
-          if (targetStepsPerSec > 30) setTargetSpeed(12);
+          if (targetStepsPerSec > 30) setTargetSpeed(18);
         } else {
           theorySummaryTitle.textContent = '📖 Reação-Difusão & Padrões de Turing (1952)';
           stat1Label.textContent = 'Iterações';
           stat2Label.textContent = 'Padrão';
-          if (targetStepsPerSec > 30) setTargetSpeed(8);
+          // Reação-difusão precisa de muitas iterações; uma velocidade inicial alta torna o efeito legível em segundos.
+          if (targetStepsPerSec < 80) setTargetSpeed(180);
         }
 
         updateZoomLabel();
@@ -3443,7 +3467,7 @@
           const stepsToRun = Math.floor(stepAccumulator);
           if (stepsToRun > 0) {
             stepAccumulator -= stepsToRun;
-            const maxStepsPerFrame = (activeModule === 'ising' || activeModule === 'turing') ? 4 : 2500;
+            const maxStepsPerFrame = activeModule === 'turing' ? 6 : activeModule === 'ising' ? 4 : 2500;
             const actualBatch = Math.min(stepsToRun, maxStepsPerFrame);
 
             if (activeModule === 'langton') {
